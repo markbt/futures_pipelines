@@ -1,5 +1,7 @@
 use futures::ready;
+use futures::Stream;
 use pin_project::pin_project;
+use std::collections::VecDeque;
 use std::future::Future;
 use std::iter::IntoIterator;
 use std::pin::Pin;
@@ -119,6 +121,62 @@ where
     }
 }
 
+#[pin_project]
+pub struct ThenBuffered<P, F, Fut>
+where
+    P: Pipeline,
+    F: FnMut(P::Item) -> Fut,
+    Fut: Future,
+{
+    #[pin]
+    inner: P,
+    func: F,
+    #[pin]
+    curr: futures::stream::FuturesOrdered<Fut>,
+    next: VecDeque<Fut::Output>,
+    buffer: usize,
+}
+
+impl<P, F, Fut> Pipeline for ThenBuffered<P, F, Fut>
+where
+    P: Pipeline,
+    F: FnMut(P::Item) -> Fut,
+    Fut: Future,
+{
+    type Item = Fut::Output;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        let mut this = self.project();
+        let inner_poll = this.inner.as_mut().poll(cx);
+
+        while this.next.len() + this.curr.len() < *this.buffer {
+            if let Some(item) = this.inner.as_mut().next(cx) {
+                let fut = (this.func)(item);
+                this.curr.as_mut().push_back(fut);
+            } else {
+                break;
+            }
+        }
+        while let Some(next) = ready!(this.curr.as_mut().poll_next(cx)) {
+            this.next.push_back(next);
+        }
+        if this.next.len() > 0 {
+            return Poll::Pending;
+        } else {
+            return inner_poll;
+        }
+    }
+
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<Self::Item> {
+        let this = self.project();
+        let next = this.next.pop_front();
+        if next.is_some() {
+            cx.waker().wake_by_ref();
+        }
+        next
+    }
+}
+
 pub trait PipelineExt: Pipeline + Sized {
     fn drain(self) -> Drain<Self> {
         Drain(self)
@@ -136,6 +194,20 @@ pub trait PipelineExt: Pipeline + Sized {
             next: None,
         }
     }
+
+    fn then_buffered<F, Fut>(self, buffer: usize, func: F) -> ThenBuffered<Self, F, Fut>
+    where
+        F: Fn(Self::Item) -> Fut,
+        Fut: Future,
+    {
+        ThenBuffered {
+            inner: self,
+            func,
+            curr: Default::default(),
+            next: Default::default(),
+            buffer,
+        }
+    }
 }
 
 impl<P: Pipeline> PipelineExt for P {}
@@ -144,12 +216,21 @@ impl<P: Pipeline> PipelineExt for P {}
 mod tests {
     use super::*;
     use futures::pin_mut;
+    use std::time::Duration;
 
     #[tokio::test]
     async fn test_iter() {
-        let i = iter(vec![1, 2, 3])
+        let i = iter(vec![1, 2, 3, 4, 5])
+            .then_buffered(3, |v| async move {
+                println!("A start: {v}");
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                println!("A finish: {v}");
+                v
+            })
             .then(|v| async move {
-                println!("V: {v}");
+                println!("B start: {v}");
+                tokio::time::sleep(Duration::from_millis(250)).await;
+                println!("B finish: {v}");
                 v
             })
             .drain();
