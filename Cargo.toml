@@ -1,0 +1,11 @@
+[package]
+name = "futures_pipelines"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+pin-project = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }
+futures = "0.3"
