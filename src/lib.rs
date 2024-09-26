@@ -215,26 +215,66 @@ impl<P: Pipeline> PipelineExt for P {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use futures::pin_mut;
     use std::time::Duration;
+    use std::time::Instant;
 
     #[tokio::test]
     async fn test_iter() {
-        let i = iter(vec![1, 2, 3, 4, 5])
+        let i = iter(vec![1, 2, 3, 4, 5, 6, 7, 8])
             .then_buffered(3, |v| async move {
                 println!("A start: {v}");
-                tokio::time::sleep(Duration::from_millis(100)).await;
-                println!("A finish: {v}");
+                let start = Instant::now();
+                let dur = Duration::from_millis(20 * v);
+                tokio::time::sleep(dur).await;
+                println!("A finish: {v} {:?} late", start.elapsed() - dur);
                 v
             })
             .then(|v| async move {
                 println!("B start: {v}");
-                tokio::time::sleep(Duration::from_millis(250)).await;
-                println!("B finish: {v}");
+                let start = Instant::now();
+                let dur = Duration::from_millis(100 * v);
+                tokio::time::sleep(dur).await;
+                println!("B finish: {v} {:?} late", start.elapsed() - dur);
                 v
             })
             .drain();
-        pin_mut!(i);
+        let start = Instant::now();
         i.await;
+        println!("{:?}", start.elapsed());
+    }
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use futures::stream;
+    use futures::StreamExt;
+    use futures::future;
+    use std::time::Duration;
+    use std::time::Instant;
+
+    #[tokio::test]
+    async fn test_iter() {
+        let s = stream::iter(vec![1, 2, 3, 4, 5, 6, 7, 8])
+            .map(|v| async move {
+                println!("A start: {v}");
+                let start = Instant::now();
+                let dur = Duration::from_millis(20 * v);
+                tokio::time::sleep(dur).await;
+                println!("A finish: {v} {:?} late", start.elapsed() - dur);
+                v
+            })
+            .buffered(3)
+            .then(|v| async move {
+                println!("B start: {v}");
+                let start = Instant::now();
+                let dur = Duration::from_millis(100 * v);
+                tokio::time::sleep(dur).await;
+                println!("B finish: {v} {:?} late", start.elapsed() - dur);
+                v
+            })
+            .for_each(|_| future::ready(()));
+        let start = Instant::now();
+        s.await;
+        println!("{:?}", start.elapsed());
     }
 }
