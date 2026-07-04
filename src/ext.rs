@@ -1,4 +1,11 @@
 use crate::drain::Drain;
+use crate::enumerate::Enumerate;
+use crate::filter::Filter;
+use crate::filter_map::FilterMap;
+use crate::inspect::Inspect;
+use crate::map::Map;
+use crate::skip::Skip;
+use crate::take::Take;
 use crate::then::Then;
 use crate::then_buffered::ThenBuffered;
 use crate::Pipeline;
@@ -44,6 +51,69 @@ pub trait PipelineExt: Pipeline + Sized {
             next: Default::default(),
             buffer,
         }
+    }
+
+    /// Transform each item with a sync function.
+    ///
+    /// See [`Map`].
+    fn map<B, F>(self, func: F) -> Map<Self, F>
+    where
+        F: FnMut(Self::Item) -> B,
+    {
+        Map::new(self, func)
+    }
+
+    /// Keep only items for which the predicate returns `true`.
+    ///
+    /// See [`Filter`].
+    fn filter<F>(self, func: F) -> Filter<Self, F>
+    where
+        F: FnMut(&Self::Item) -> bool,
+    {
+        Filter::new(self, func)
+    }
+
+    /// Filter and transform items simultaneously with a sync function.
+    ///
+    /// Items for which `f` returns `None` are skipped.
+    ///
+    /// See [`FilterMap`].
+    fn filter_map<B, F>(self, func: F) -> FilterMap<Self, F>
+    where
+        F: FnMut(Self::Item) -> Option<B>,
+    {
+        FilterMap::new(self, func)
+    }
+
+    /// Pair each item with its zero-based index.
+    ///
+    /// See [`Enumerate`].
+    fn enumerate(self) -> Enumerate<Self> {
+        Enumerate::new(self)
+    }
+
+    /// Call a function on each item for side effects, passing it through unchanged.
+    ///
+    /// See [`Inspect`].
+    fn inspect<F>(self, func: F) -> Inspect<Self, F>
+    where
+        F: FnMut(&Self::Item),
+    {
+        Inspect::new(self, func)
+    }
+
+    /// Yield at most the first `n` items.
+    ///
+    /// See [`Take`].
+    fn take(self, n: usize) -> Take<Self> {
+        Take::new(self, n)
+    }
+
+    /// Skip the first `n` items.
+    ///
+    /// See [`Skip`].
+    fn skip(self, n: usize) -> Skip<Self> {
+        Skip::new(self, n)
     }
 }
 

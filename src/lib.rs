@@ -52,14 +52,28 @@ use std::task::Context;
 use std::task::Poll;
 
 pub mod drain;
+pub mod enumerate;
 pub mod ext;
+pub mod filter;
+pub mod filter_map;
+pub mod inspect;
 pub mod iter;
+pub mod map;
+pub mod skip;
+pub mod take;
 pub mod then;
 pub mod then_buffered;
 
 pub use drain::Drain;
+pub use enumerate::Enumerate;
 pub use ext::PipelineExt;
+pub use filter::Filter;
+pub use filter_map::FilterMap;
+pub use inspect::Inspect;
 pub use iter::{iter, Iter};
+pub use map::Map;
+pub use skip::Skip;
+pub use take::Take;
 pub use then::Then;
 pub use then_buffered::ThenBuffered;
 
