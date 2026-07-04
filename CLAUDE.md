@@ -1,0 +1,210 @@
+# futures_pipelines — development guide
+
+## Project purpose
+
+`futures_pipelines` is a proposed replacement for `futures::Stream` that solves the
+*subexecutor problem*: the inability of buffered combinators (e.g. `buffered`,
+`flat_map`) to make progress while a downstream sequential combinator is waiting for
+its current future to complete. The root cause is that `Stream::poll_next` conflates
+driving internal futures with delivering items, so a combinator that has nothing to
+yield simply returns `Poll::Pending` without advancing anything inside it.
+
+The fix is to split those two roles across two methods on a new `Pipeline` trait.
+
+## Core design: the `Pipeline` trait
+
+```rust
+pub trait Pipeline {
+    type Item;
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()>;
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<Self::Item>;
+}
+```
+
+| Method | Role |
+|--------|------|
+| `poll` | Drive all internal futures. Returns `Ready(())` only when the pipeline is **fully exhausted** (source done AND all in-flight futures settled). |
+| `next` | Return one already-computed item, or `None`. Never drives futures. |
+
+### Calling convention
+
+The caller (e.g. `Drain`) always calls `poll` once per turn, then drains all
+available items via `next` in a loop until `None`.
+
+### The invariant every combinator must uphold
+
+> **`poll()` must call `inner.poll(cx)` unconditionally, before any other
+> logic, and must not return `Poll::Ready(())` while any internal futures or
+> buffered results remain — even if the upstream source is exhausted.**
+
+This is the invariant that solves the subexecutor problem. Violating it means
+inner stages stall while the outer stage is waiting, which is exactly the bug
+that motivated this design.
+
+### `wake_by_ref` protocol
+
+- `next()` must call `cx.waker().wake_by_ref()` whenever it returns `Some`.
+  This schedules a re-poll so the caller can collect the next item.
+- Source stages (`Iter`) call `wake_by_ref()` in `next()` when the underlying
+  iterator runs out, transitioning the pipeline to the exhausted state.
+
+## Implementing a new combinator
+
+### Simple combinators (no subexecutor)
+
+`map`, `filter`, `filter_map`, `take`, `enumerate`, etc. hold no futures
+themselves; they just transform items from the inner pipeline.
+
+```rust
+#[pin_project]
+pub struct Map<P, F> {
+    #[pin]
+    inner: P,
+    func: F,
+}
+
+impl<P: Pipeline, B, F: FnMut(P::Item) -> B> Pipeline for Map<P, F> {
+    type Item = B;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        self.project().inner.poll(cx)   // delegate directly
+    }
+
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<B> {
+        let this = self.project();
+        let item = this.inner.next(cx)?;
+        // wake_by_ref() not needed here; the inner already did it
+        Some((this.func)(item))
+    }
+}
+```
+
+Note: `next()` does not need to call `wake_by_ref()` when it wraps an inner
+`next()` that already did so. Only leaf sources and buffering combinators need
+to call it themselves.
+
+### Subexecutor combinators (hold in-flight futures)
+
+`then_buffered`, future `flat_map`, `zip` (when both sides are async), etc.
+hold futures that must be driven even when the downstream is not consuming.
+
+Template:
+
+```rust
+#[pin_project]
+pub struct MyBuffered<P, F, Fut>
+where
+    P: Pipeline,
+    F: FnMut(P::Item) -> Fut,
+    Fut: Future,
+{
+    #[pin]
+    inner: P,
+    func: F,
+    // pinned field for in-flight futures (e.g. FuturesOrdered, or Option<Fut>)
+    #[pin]
+    curr: ...,
+    // non-pinned field for ready results
+    next: VecDeque<Fut::Output>,
+    buffer: usize,
+}
+
+impl<...> Pipeline for MyBuffered<...> {
+    type Item = Fut::Output;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        let mut this = self.project();
+
+        // 1. ALWAYS drive the inner pipeline first.
+        let inner_poll = this.inner.as_mut().poll(cx);
+
+        // 2. Fill in-flight slots from the inner pipeline.
+        while /* slots available */ {
+            if let Some(item) = this.inner.as_mut().next(cx) {
+                this.curr.push(/* fut from item */);
+            } else {
+                break;
+            }
+        }
+
+        // 3. Drive in-flight futures, collect ready results.
+        /* poll curr, push to next */
+
+        // 4. Return Pending if EITHER buffered results OR in-flight futures
+        //    remain. Only propagate inner_poll (which may be Ready) when
+        //    both are empty.
+        if this.next.len() > 0 || /* curr non-empty */ {
+            Poll::Pending
+        } else {
+            inner_poll
+        }
+    }
+
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<Self::Item> {
+        let this = self.project();
+        let item = this.next.pop_front();
+        if item.is_some() {
+            cx.waker().wake_by_ref();
+        }
+        item
+    }
+}
+```
+
+**Common mistake**: returning `inner_poll` (which may be `Ready(())`) when
+`curr` still has pending futures. Always check `curr.len() > 0` before
+propagating `Ready`. See `ThenBuffered` for the reference implementation.
+
+## Testing conventions
+
+All tests use `#[tokio::test(start_paused = true)]`. Tokio's paused-time mode
+advances simulated time to the next timer expiry without real wall-clock delays,
+making timing-sensitive tests fast and deterministic.
+
+### Three categories to cover per combinator
+
+| Category | What to assert |
+|----------|---------------|
+| **Completeness** | All items are delivered. Use a counter or collected vec. |
+| **Ordering** | Items arrive in source order. Collect into a `Vec` and compare. |
+| **Timeliness** | For subexecutor combinators: inner futures complete at their scheduled time. Measure `t0.elapsed().saturating_sub(dur)` using `tokio::time::Instant`. Assert `max_late == Duration::ZERO`. |
+
+### Stream comparison tests
+
+Each subexecutor combinator should have a parallel `stream_tests` test using
+the `futures` crate equivalent. That test must assert that streams **do** exhibit
+significant lateness (e.g. `max_late >= Duration::from_millis(50)`), documenting
+that the problem exists in streams and is solved by pipelines.
+
+### Timeliness test setup
+
+To reliably trigger the subexecutor scenario: set `buffer >= item_count` so the
+source is exhausted on the first poll, and use staggered sleep durations so that
+after the first item is consumed there are still pending futures in `curr`.
+
+## Commit style
+
+Short imperative subject line naming the combinator or concept:
+
+```
+add map combinator
+add filter and filter_map combinators
+fix ThenBuffered premature completion
+```
+
+## Planned combinators
+
+### Simple (no subexecutor required)
+
+`map`, `filter`, `filter_map`, `enumerate`, `take`, `skip`, `take_while`,
+`skip_while`, `chain`, `peekable`, `collect`, `fold`, `count`, `for_each`
+
+### Subexecutor (careful `poll` impl required)
+
+`then_buffered_unordered` — like `then_buffered` but yields in completion order
+rather than source order (use `FuturesUnordered` instead of `FuturesOrdered`).
+
+`flat_map` / `flatten` — each item produces a new inner `Pipeline`; all inner
+pipelines must be polled during the outer `poll()`.
+
+`zip` — when both sides are async pipelines, both must be driven in `poll()`.
