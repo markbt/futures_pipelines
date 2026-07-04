@@ -1,10 +1,9 @@
-use futures::ready;
 use futures::Stream;
 use pin_project::pin_project;
 use std::collections::VecDeque;
 use std::future::Future;
-use std::iter::IntoIterator;
 use std::pin::Pin;
+use std::task::ready;
 use std::task::Context;
 use std::task::Poll;
 
@@ -157,10 +156,10 @@ where
                 break;
             }
         }
-        while let Some(next) = ready!(this.curr.as_mut().poll_next(cx)) {
+        while let Poll::Ready(Some(next)) = this.curr.as_mut().poll_next(cx) {
             this.next.push_back(next);
         }
-        if this.next.len() > 0 {
+        if this.next.len() > 0 || this.curr.len() > 0 {
             return Poll::Pending;
         } else {
             return inner_poll;
@@ -184,7 +183,7 @@ pub trait PipelineExt: Pipeline + Sized {
 
     fn then<F, Fut>(self, func: F) -> Then<Self, F, Fut>
     where
-        F: Fn(Self::Item) -> Fut,
+        F: FnMut(Self::Item) -> Fut,
         Fut: Future,
     {
         Then {
@@ -197,7 +196,7 @@ pub trait PipelineExt: Pipeline + Sized {
 
     fn then_buffered<F, Fut>(self, buffer: usize, func: F) -> ThenBuffered<Self, F, Fut>
     where
-        F: Fn(Self::Item) -> Fut,
+        F: FnMut(Self::Item) -> Fut,
         Fut: Future,
     {
         ThenBuffered {
@@ -215,66 +214,119 @@ impl<P: Pipeline> PipelineExt for P {}
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
     use std::time::Duration;
-    use std::time::Instant;
 
-    #[tokio::test]
-    async fn test_iter() {
-        let i = iter(vec![1, 2, 3, 4, 5, 6, 7, 8])
+    // Items still in-flight when the source exhausts must be delivered.
+    // Uses a buffer equal to the item count so the source is exhausted on the
+    // first poll, and staggered sleep durations so that later items remain
+    // pending after the first one is consumed.
+    #[tokio::test(start_paused = true)]
+    async fn test_then_buffered_in_flight_items_delivered() {
+        let completed = Arc::new(AtomicUsize::new(0));
+        let c = Arc::clone(&completed);
+
+        iter(0..5usize)
+            .then_buffered(5, |v| async move {
+                tokio::time::sleep(Duration::from_millis(50 * (v as u64 + 1))).await;
+            })
+            .then(move |()| {
+                let c = Arc::clone(&c);
+                async move {
+                    c.fetch_add(1, Ordering::Relaxed);
+                }
+            })
+            .drain()
+            .await;
+
+        assert_eq!(completed.load(Ordering::Relaxed), 5);
+    }
+
+    // Results are delivered in source order, and each buffered future completes
+    // at its scheduled time even while the sequential outer stage is active.
+    // Because poll() always drives the inner stage, the inner futures are never
+    // stalled waiting for the outer stage to ask for its next item.
+    #[tokio::test(start_paused = true)]
+    async fn test_then_buffered_then_ordering() {
+        let results: Arc<Mutex<Vec<u64>>> = Arc::new(Mutex::new(Vec::new()));
+        let r = Arc::clone(&results);
+        let max_late: Arc<Mutex<Duration>> = Arc::new(Mutex::new(Duration::ZERO));
+        let ml = Arc::clone(&max_late);
+
+        iter(1u64..=8)
             .then_buffered(3, |v| async move {
-                println!("A start: {v}");
-                let start = Instant::now();
+                let t0 = tokio::time::Instant::now();
                 let dur = Duration::from_millis(20 * v);
                 tokio::time::sleep(dur).await;
-                println!("A finish: {v} {:?} late", start.elapsed() - dur);
-                v
+                (v, t0.elapsed().saturating_sub(dur))
             })
-            .then(|v| async move {
-                println!("B start: {v}");
-                let start = Instant::now();
-                let dur = Duration::from_millis(100 * v);
-                tokio::time::sleep(dur).await;
-                println!("B finish: {v} {:?} late", start.elapsed() - dur);
-                v
+            .then(move |(v, late)| {
+                let r = Arc::clone(&r);
+                let ml = Arc::clone(&ml);
+                async move {
+                    tokio::time::sleep(Duration::from_millis(100 * v)).await;
+                    let mut m = ml.lock().unwrap();
+                    *m = (*m).max(late);
+                    drop(m);
+                    r.lock().unwrap().push(v);
+                }
             })
-            .drain();
-        let start = Instant::now();
-        i.await;
-        println!("{:?}", start.elapsed());
+            .drain()
+            .await;
+
+        assert_eq!(*results.lock().unwrap(), (1u64..=8).collect::<Vec<_>>());
+        assert_eq!(
+            *max_late.lock().unwrap(),
+            Duration::ZERO,
+            "inner stage was not driven promptly during sequential outer stage"
+        );
     }
 }
 
 #[cfg(test)]
 mod stream_tests {
-    use futures::stream;
-    use futures::StreamExt;
-    use futures::future;
+    use futures::stream::{self, StreamExt};
+    use std::sync::{Arc, Mutex};
     use std::time::Duration;
-    use std::time::Instant;
 
-    #[tokio::test]
-    async fn test_iter() {
-        let s = stream::iter(vec![1, 2, 3, 4, 5, 6, 7, 8])
+    // Results are in source order, but inner futures complete late: the sequential
+    // stage does not drive the inner stage while waiting for its current future,
+    // so each buffered future can only deliver its result once the outer stage
+    // asks for the next item. This is the stream subexecutor problem.
+    #[tokio::test(start_paused = true)]
+    async fn test_stream_buffered_then_ordering() {
+        let max_late: Arc<Mutex<Duration>> = Arc::new(Mutex::new(Duration::ZERO));
+        let ml = Arc::clone(&max_late);
+
+        let results: Vec<u64> = stream::iter(1u64..=8)
             .map(|v| async move {
-                println!("A start: {v}");
-                let start = Instant::now();
+                let t0 = tokio::time::Instant::now();
                 let dur = Duration::from_millis(20 * v);
                 tokio::time::sleep(dur).await;
-                println!("A finish: {v} {:?} late", start.elapsed() - dur);
-                v
+                (v, t0.elapsed().saturating_sub(dur))
             })
             .buffered(3)
-            .then(|v| async move {
-                println!("B start: {v}");
-                let start = Instant::now();
-                let dur = Duration::from_millis(100 * v);
-                tokio::time::sleep(dur).await;
-                println!("B finish: {v} {:?} late", start.elapsed() - dur);
-                v
+            .then(move |(v, late)| {
+                let ml = Arc::clone(&ml);
+                async move {
+                    tokio::time::sleep(Duration::from_millis(100 * v)).await;
+                    let mut m = ml.lock().unwrap();
+                    *m = (*m).max(late);
+                    drop(m);
+                    v
+                }
             })
-            .for_each(|_| future::ready(()));
-        let start = Instant::now();
-        s.await;
-        println!("{:?}", start.elapsed());
+            .collect()
+            .await;
+
+        assert_eq!(results, (1u64..=8).collect::<Vec<_>>());
+        // Item 2's sleep (40 ms) fires while B1 runs (100 ms starting at t=20 ms),
+        // so its continuation is delayed until t=120 ms — 80 ms late. Later items
+        // are delayed by hundreds of milliseconds more.
+        assert!(
+            *max_late.lock().unwrap() >= Duration::from_millis(50),
+            "expected stream to exhibit subexecutor problem"
+        );
     }
 }
