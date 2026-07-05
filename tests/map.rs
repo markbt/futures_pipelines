@@ -42,14 +42,8 @@ async fn filter_empty_when_none_match() {
 
 #[tokio::test(start_paused = true)]
 async fn filter_map_transforms_and_filters() {
-    let result = collect(iter(1..=5).filter_map(|x| {
-        if x % 2 == 0 {
-            Some(x * 10)
-        } else {
-            None
-        }
-    }))
-    .await;
+    let result =
+        collect(iter(1..=5).filter_map(|x| if x % 2 == 0 { Some(x * 10) } else { None })).await;
     assert_eq!(result, vec![20, 40]);
 }
 

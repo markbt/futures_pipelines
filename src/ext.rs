@@ -1,7 +1,10 @@
+use crate::all::All;
+use crate::any::Any;
 use crate::drain::Drain;
 use crate::enumerate::Enumerate;
 use crate::filter::Filter;
 use crate::filter_map::FilterMap;
+use crate::fold::Fold;
 use crate::inspect::Inspect;
 use crate::map::Map;
 use crate::skip::Skip;
@@ -114,6 +117,56 @@ pub trait PipelineExt: Pipeline + Sized {
     /// See [`Skip`].
     fn skip(self, n: usize) -> Skip<Self> {
         Skip::new(self, n)
+    }
+
+    /// Reduce all items into a single value using an accumulator function.
+    ///
+    /// See [`Fold`].
+    fn fold<B, F>(self, init: B, func: F) -> Fold<Self, B, F>
+    where
+        F: FnMut(B, Self::Item) -> B,
+    {
+        Fold::new(self, init, func)
+    }
+
+    /// Count the number of items in the pipeline.
+    fn count(self) -> impl Future<Output = usize> {
+        self.fold(0usize, |n, _| n + 1)
+    }
+
+    /// Collect all items into a [`Vec`].
+    fn collect(self) -> impl Future<Output = Vec<Self::Item>> {
+        self.fold(Vec::new(), |mut v, item| {
+            v.push(item);
+            v
+        })
+    }
+
+    /// Call a function on each item for its side effects.
+    fn for_each<F: FnMut(Self::Item)>(self, mut f: F) -> impl Future<Output = ()> {
+        self.fold((), move |(), item| f(item))
+    }
+
+    /// Return `true` if any item satisfies the predicate; short-circuits on
+    /// the first match.
+    ///
+    /// See [`Any`].
+    fn any<F>(self, func: F) -> Any<Self, F>
+    where
+        F: FnMut(Self::Item) -> bool,
+    {
+        Any::new(self, func)
+    }
+
+    /// Return `true` if every item satisfies the predicate; short-circuits on
+    /// the first non-match.
+    ///
+    /// See [`All`].
+    fn all<F>(self, func: F) -> All<Self, F>
+    where
+        F: FnMut(Self::Item) -> bool,
+    {
+        All::new(self, func)
     }
 }
 

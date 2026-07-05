@@ -18,7 +18,10 @@ pub struct Take<P> {
 
 impl<P> Take<P> {
     pub(crate) fn new(inner: P, n: usize) -> Self {
-        Take { inner, remaining: n }
+        Take {
+            inner,
+            remaining: n,
+        }
     }
 }
 

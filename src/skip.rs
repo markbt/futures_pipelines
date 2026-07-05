@@ -18,7 +18,10 @@ pub struct Skip<P> {
 
 impl<P> Skip<P> {
     pub(crate) fn new(inner: P, n: usize) -> Self {
-        Skip { inner, remaining: n }
+        Skip {
+            inner,
+            remaining: n,
+        }
     }
 }
 
