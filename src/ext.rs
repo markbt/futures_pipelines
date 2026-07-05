@@ -25,7 +25,9 @@ use crate::then::Then;
 use crate::then_buffered::ThenBuffered;
 use crate::zip::Zip;
 use crate::Pipeline;
+use std::cmp::Ordering;
 use std::future::Future;
+use std::ops::{Add, Mul};
 
 /// Extension methods for all [`Pipeline`] implementors.
 pub trait PipelineExt: Pipeline + Sized {
@@ -232,6 +234,174 @@ pub trait PipelineExt: Pipeline + Sized {
     /// See [`Nth`].
     fn nth(self, n: usize) -> Nth<Self> {
         Nth::new(self, n)
+    }
+
+    /// Split a pipeline of `(A, B)` pairs into `(Vec<A>, Vec<B>)`.
+    fn unzip<A, B>(self) -> impl Future<Output = (Vec<A>, Vec<B>)>
+    where
+        Self: Pipeline<Item = (A, B)>,
+    {
+        self.fold((Vec::new(), Vec::new()), |(mut va, mut vb), (a, b)| {
+            va.push(a);
+            vb.push(b);
+            (va, vb)
+        })
+    }
+
+    /// Return the minimum item, or `None` if empty.
+    ///
+    /// If multiple items are equally minimum, the first is returned.
+    fn min(self) -> impl Future<Output = Option<Self::Item>>
+    where
+        Self::Item: Ord,
+    {
+        self.fold(None, |acc: Option<Self::Item>, item| {
+            Some(match acc {
+                None => item,
+                Some(a) => a.min(item),
+            })
+        })
+    }
+
+    /// Return the maximum item, or `None` if empty.
+    ///
+    /// If multiple items are equally maximum, the last is returned.
+    fn max(self) -> impl Future<Output = Option<Self::Item>>
+    where
+        Self::Item: Ord,
+    {
+        self.fold(None, |acc: Option<Self::Item>, item| {
+            Some(match acc {
+                None => item,
+                Some(a) => a.max(item),
+            })
+        })
+    }
+
+    /// Return the minimum item according to `compare`, or `None` if empty.
+    ///
+    /// If multiple items compare equal, the first is returned.
+    fn min_by<F>(self, mut compare: F) -> impl Future<Output = Option<Self::Item>>
+    where
+        F: FnMut(&Self::Item, &Self::Item) -> Ordering,
+    {
+        self.fold(None, move |acc: Option<Self::Item>, item| {
+            Some(match acc {
+                None => item,
+                Some(a) => match compare(&a, &item) {
+                    Ordering::Greater => item,
+                    _ => a,
+                },
+            })
+        })
+    }
+
+    /// Return the maximum item according to `compare`, or `None` if empty.
+    ///
+    /// If multiple items compare equal, the last is returned.
+    fn max_by<F>(self, mut compare: F) -> impl Future<Output = Option<Self::Item>>
+    where
+        F: FnMut(&Self::Item, &Self::Item) -> Ordering,
+    {
+        self.fold(None, move |acc: Option<Self::Item>, item| {
+            Some(match acc {
+                None => item,
+                Some(a) => match compare(&a, &item) {
+                    Ordering::Greater => a,
+                    _ => item,
+                },
+            })
+        })
+    }
+
+    /// Return the item with the smallest key, or `None` if empty.
+    ///
+    /// If multiple items have the same minimum key, the first is returned.
+    fn min_by_key<B, F>(self, mut key: F) -> impl Future<Output = Option<Self::Item>>
+    where
+        B: Ord,
+        F: FnMut(&Self::Item) -> B,
+    {
+        async move {
+            self.fold(None::<(B, Self::Item)>, move |acc, item| {
+                let k = key(&item);
+                Some(match acc {
+                    None => (k, item),
+                    Some((ak, _)) if k < ak => (k, item),
+                    Some(x) => x,
+                })
+            })
+            .await
+            .map(|(_, item)| item)
+        }
+    }
+
+    /// Return the item with the largest key, or `None` if empty.
+    ///
+    /// If multiple items have the same maximum key, the last is returned.
+    fn max_by_key<B, F>(self, mut key: F) -> impl Future<Output = Option<Self::Item>>
+    where
+        B: Ord,
+        F: FnMut(&Self::Item) -> B,
+    {
+        async move {
+            self.fold(None::<(B, Self::Item)>, move |acc, item| {
+                let k = key(&item);
+                Some(match acc {
+                    None => (k, item),
+                    Some((ak, _)) if k >= ak => (k, item),
+                    Some(x) => x,
+                })
+            })
+            .await
+            .map(|(_, item)| item)
+        }
+    }
+
+    /// Sum all items, returning the additive identity (`Default`) for an empty
+    /// pipeline.
+    fn sum(self) -> impl Future<Output = Self::Item>
+    where
+        Self::Item: Add<Output = Self::Item> + Default,
+    {
+        self.fold(Self::Item::default(), |acc, item| acc + item)
+    }
+
+    /// Multiply all items together, returning `1` for an empty pipeline.
+    fn product(self) -> impl Future<Output = Self::Item>
+    where
+        Self::Item: Mul<Output = Self::Item> + From<u8>,
+    {
+        self.fold(Self::Item::from(1u8), |acc, item| acc * item)
+    }
+
+    /// Concatenate string-like items into a single `String`.
+    fn concat(self) -> impl Future<Output = String>
+    where
+        Self::Item: AsRef<str>,
+    {
+        self.fold(String::new(), |mut s, item| {
+            s.push_str(item.as_ref());
+            s
+        })
+    }
+
+    /// Split items into two `Vec`s based on a predicate.
+    ///
+    /// Items for which `func` returns `true` go into the first `Vec`; the
+    /// rest go into the second.
+    fn partition<F>(self, mut func: F) -> impl Future<Output = (Vec<Self::Item>, Vec<Self::Item>)>
+    where
+        F: FnMut(&Self::Item) -> bool,
+    {
+        self.fold((Vec::new(), Vec::new()), move |(mut yes, mut no), item| {
+            if func(&item) {
+                yes.push(item);
+            } else {
+                no.push(item);
+            }
+            (yes, no)
+        })
     }
 
     /// Yield items while the predicate returns `true`, then terminate.
