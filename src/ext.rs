@@ -4,9 +4,13 @@ use crate::drain::Drain;
 use crate::enumerate::Enumerate;
 use crate::filter::Filter;
 use crate::filter_map::FilterMap;
+use crate::find::Find;
+use crate::find_map::FindMap;
 use crate::fold::Fold;
 use crate::inspect::Inspect;
 use crate::map::Map;
+use crate::nth::Nth;
+use crate::position::Position;
 use crate::skip::Skip;
 use crate::take::Take;
 use crate::then::Then;
@@ -167,6 +171,58 @@ pub trait PipelineExt: Pipeline + Sized {
         F: FnMut(Self::Item) -> bool,
     {
         All::new(self, func)
+    }
+
+    /// Return the first item satisfying the predicate, or `None`.
+    ///
+    /// Short-circuits on the first match.
+    ///
+    /// See [`Find`].
+    fn find<F>(self, func: F) -> Find<Self, F>
+    where
+        F: FnMut(&Self::Item) -> bool,
+    {
+        Find::new(self, func)
+    }
+
+    /// Apply a function to each item and return the first `Some` result, or `None`.
+    ///
+    /// Short-circuits on the first `Some`.
+    ///
+    /// See [`FindMap`].
+    fn find_map<B, F>(self, func: F) -> FindMap<Self, F>
+    where
+        F: FnMut(Self::Item) -> Option<B>,
+    {
+        FindMap::new(self, func)
+    }
+
+    /// Return the zero-based index of the first item satisfying the predicate,
+    /// or `None`.
+    ///
+    /// Short-circuits on the first match.
+    ///
+    /// See [`Position`].
+    fn position<F>(self, func: F) -> Position<Self, F>
+    where
+        F: FnMut(&Self::Item) -> bool,
+    {
+        Position::new(self, func)
+    }
+
+    /// Return the last item, or `None` if the pipeline is empty.
+    fn last(self) -> impl Future<Output = Option<Self::Item>> {
+        self.fold(None, |_, item| Some(item))
+    }
+
+    /// Return the item at zero-based position `n`, or `None` if the pipeline
+    /// has fewer than `n + 1` items.
+    ///
+    /// Short-circuits after consuming `n + 1` items.
+    ///
+    /// See [`Nth`].
+    fn nth(self, n: usize) -> Nth<Self> {
+        Nth::new(self, n)
     }
 }
 

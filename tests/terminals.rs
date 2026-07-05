@@ -1,5 +1,115 @@
 use futures_pipelines::{iter, PipelineExt};
 
+// --- find ---
+
+#[tokio::test(start_paused = true)]
+async fn find_returns_first_match() {
+    let result = iter(1..=5).find(|x| *x == 3).await;
+    assert_eq!(result, Some(3));
+}
+
+#[tokio::test(start_paused = true)]
+async fn find_returns_none_when_no_match() {
+    let result = iter(1..=5).find(|x| *x == 10).await;
+    assert_eq!(result, None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn find_short_circuits() {
+    let mut seen = Vec::new();
+    let result = iter(1..=10)
+        .inspect(|x| seen.push(*x))
+        .find(|x| *x == 3)
+        .await;
+    assert_eq!(result, Some(3));
+    assert_eq!(seen, vec![1, 2, 3]);
+}
+
+// --- find_map ---
+
+#[tokio::test(start_paused = true)]
+async fn find_map_returns_first_some() {
+    let result = iter(1..=5)
+        .find_map(|x| if x % 2 == 0 { Some(x * 10) } else { None })
+        .await;
+    assert_eq!(result, Some(20));
+}
+
+#[tokio::test(start_paused = true)]
+async fn find_map_returns_none_when_no_match() {
+    let result = iter(1..=5i32)
+        .find_map(|x| if x > 10 { Some(x) } else { None })
+        .await;
+    assert_eq!(result, None);
+}
+
+// --- position ---
+
+#[tokio::test(start_paused = true)]
+async fn position_returns_correct_index() {
+    let result = iter(1..=5).position(|x| *x == 3).await;
+    assert_eq!(result, Some(2));
+}
+
+#[tokio::test(start_paused = true)]
+async fn position_returns_none_when_no_match() {
+    let result = iter(1..=5).position(|x| *x == 10).await;
+    assert_eq!(result, None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn position_short_circuits() {
+    let mut seen = Vec::new();
+    let result = iter(1..=10)
+        .inspect(|x| seen.push(*x))
+        .position(|x| *x == 4)
+        .await;
+    assert_eq!(result, Some(3));
+    assert_eq!(seen, vec![1, 2, 3, 4]);
+}
+
+// --- last ---
+
+#[tokio::test(start_paused = true)]
+async fn last_returns_final_item() {
+    let result = iter(1..=5).last().await;
+    assert_eq!(result, Some(5));
+}
+
+#[tokio::test(start_paused = true)]
+async fn last_empty_returns_none() {
+    let result = iter(0..0i32).last().await;
+    assert_eq!(result, None);
+}
+
+// --- nth ---
+
+#[tokio::test(start_paused = true)]
+async fn nth_zero_returns_first() {
+    let result = iter(1..=5).nth(0).await;
+    assert_eq!(result, Some(1));
+}
+
+#[tokio::test(start_paused = true)]
+async fn nth_returns_item_at_index() {
+    let result = iter(1..=5).nth(2).await;
+    assert_eq!(result, Some(3));
+}
+
+#[tokio::test(start_paused = true)]
+async fn nth_past_end_returns_none() {
+    let result = iter(1..=5).nth(10).await;
+    assert_eq!(result, None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn nth_short_circuits() {
+    let mut seen = Vec::new();
+    let result = iter(1..=10).inspect(|x| seen.push(*x)).nth(3).await;
+    assert_eq!(result, Some(4));
+    assert_eq!(seen, vec![1, 2, 3, 4]);
+}
+
 // --- fold ---
 
 #[tokio::test(start_paused = true)]
