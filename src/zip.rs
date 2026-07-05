@@ -1,0 +1,97 @@
+use crate::Pipeline;
+use pin_project::pin_project;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+
+/// Pipeline adaptor that pairs items from two pipelines into tuples.
+///
+/// Both inner pipelines are driven on every `poll` call. Items are buffered
+/// until both sides have an item ready, then yielded as a pair. Stops when
+/// either side is exhausted.
+///
+/// Returned by [`PipelineExt::zip`](crate::ext::PipelineExt::zip).
+#[pin_project]
+pub struct Zip<P1, P2>
+where
+    P1: Pipeline,
+    P2: Pipeline,
+{
+    #[pin]
+    first: P1,
+    #[pin]
+    second: P2,
+    buf_first: Option<P1::Item>,
+    buf_second: Option<P2::Item>,
+}
+
+impl<P1, P2> Zip<P1, P2>
+where
+    P1: Pipeline,
+    P2: Pipeline,
+{
+    pub(crate) fn new(first: P1, second: P2) -> Self {
+        Zip {
+            first,
+            second,
+            buf_first: None,
+            buf_second: None,
+        }
+    }
+}
+
+impl<P1, P2> Pipeline for Zip<P1, P2>
+where
+    P1: Pipeline,
+    P2: Pipeline,
+{
+    type Item = (P1::Item, P2::Item);
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        let mut this = self.project();
+
+        // Drive both inner pipelines unconditionally so neither stalls.
+        let first_poll = this.first.as_mut().poll(cx);
+        let second_poll = this.second.as_mut().poll(cx);
+
+        // Refill each buffer slot if empty.
+        if this.buf_first.is_none() {
+            *this.buf_first = this.first.as_mut().next(cx);
+        }
+        if this.buf_second.is_none() {
+            *this.buf_second = this.second.as_mut().next(cx);
+        }
+
+        // If both slots are full, we have a pair ready to deliver.
+        if this.buf_first.is_some() && this.buf_second.is_some() {
+            cx.waker().wake_by_ref();
+            return Poll::Pending;
+        }
+
+        // If either side is exhausted with nothing buffered, no more pairs
+        // can be formed.
+        let first_exhausted = first_poll.is_ready() && this.buf_first.is_none();
+        let second_exhausted = second_poll.is_ready() && this.buf_second.is_none();
+
+        if first_exhausted || second_exhausted {
+            Poll::Ready(())
+        } else {
+            Poll::Pending
+        }
+    }
+
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<(P1::Item, P2::Item)> {
+        let this = self.project();
+        match (this.buf_first.take(), this.buf_second.take()) {
+            (Some(a), Some(b)) => {
+                cx.waker().wake_by_ref();
+                Some((a, b))
+            }
+            (a, b) => {
+                // One or both slots empty: put back what we took and signal no pair.
+                *this.buf_first = a;
+                *this.buf_second = b;
+                None
+            }
+        }
+    }
+}

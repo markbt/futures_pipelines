@@ -53,6 +53,7 @@ use std::task::Poll;
 
 pub mod all;
 pub mod any;
+pub mod chain;
 pub mod drain;
 pub mod enumerate;
 pub mod ext;
@@ -71,12 +72,15 @@ pub mod scan;
 pub mod skip;
 pub mod skip_while;
 pub mod take;
+pub mod take_until;
 pub mod take_while;
 pub mod then;
 pub mod then_buffered;
+pub mod zip;
 
 pub use all::All;
 pub use any::Any;
+pub use chain::Chain;
 pub use drain::Drain;
 pub use enumerate::Enumerate;
 pub use ext::PipelineExt;
@@ -95,9 +99,11 @@ pub use scan::Scan;
 pub use skip::Skip;
 pub use skip_while::SkipWhile;
 pub use take::Take;
+pub use take_until::TakeUntil;
 pub use take_while::TakeWhile;
 pub use then::Then;
 pub use then_buffered::ThenBuffered;
+pub use zip::Zip;
 
 /// A pipeline of lazily-produced async items.
 ///

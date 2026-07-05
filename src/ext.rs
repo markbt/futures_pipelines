@@ -1,5 +1,6 @@
 use crate::all::All;
 use crate::any::Any;
+use crate::chain::Chain;
 use crate::drain::Drain;
 use crate::enumerate::Enumerate;
 use crate::filter::Filter;
@@ -16,9 +17,11 @@ use crate::scan::Scan;
 use crate::skip::Skip;
 use crate::skip_while::SkipWhile;
 use crate::take::Take;
+use crate::take_until::TakeUntil;
 use crate::take_while::TakeWhile;
 use crate::then::Then;
 use crate::then_buffered::ThenBuffered;
+use crate::zip::Zip;
 use crate::Pipeline;
 use std::future::Future;
 
@@ -269,6 +272,39 @@ pub trait PipelineExt: Pipeline + Sized {
     /// See [`Fuse`].
     fn fuse(self) -> Fuse<Self> {
         Fuse::new(self)
+    }
+
+    /// Yield all items from `self`, then all items from `second`.
+    ///
+    /// See [`Chain`].
+    fn chain<P2>(self, second: P2) -> Chain<Self, P2>
+    where
+        P2: Pipeline<Item = Self::Item>,
+    {
+        Chain::new(self, second)
+    }
+
+    /// Pair items from `self` with items from `second` into tuples.
+    ///
+    /// Both inner pipelines are driven concurrently. Stops when either is
+    /// exhausted.
+    ///
+    /// See [`Zip`].
+    fn zip<P2>(self, second: P2) -> Zip<Self, P2>
+    where
+        P2: Pipeline,
+    {
+        Zip::new(self, second)
+    }
+
+    /// Yield items until `signal` resolves, then terminate.
+    ///
+    /// See [`TakeUntil`].
+    fn take_until<Fut>(self, signal: Fut) -> TakeUntil<Self, Fut>
+    where
+        Fut: Future,
+    {
+        TakeUntil::new(self, signal)
     }
 }
 
