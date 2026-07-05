@@ -78,6 +78,7 @@ pub mod take_until;
 pub mod take_while;
 pub mod then;
 pub mod then_buffered;
+pub mod then_buffered_unordered;
 pub mod zip;
 
 pub use all::All;
@@ -107,6 +108,7 @@ pub use take_until::TakeUntil;
 pub use take_while::TakeWhile;
 pub use then::Then;
 pub use then_buffered::ThenBuffered;
+pub use then_buffered_unordered::ThenBufferedUnordered;
 pub use zip::Zip;
 
 /// A pipeline of lazily-produced async items.

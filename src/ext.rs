@@ -23,6 +23,7 @@ use crate::take_until::TakeUntil;
 use crate::take_while::TakeWhile;
 use crate::then::Then;
 use crate::then_buffered::ThenBuffered;
+use crate::then_buffered_unordered::ThenBufferedUnordered;
 use crate::zip::Zip;
 use crate::Pipeline;
 use std::cmp::Ordering;
@@ -63,6 +64,31 @@ pub trait PipelineExt: Pipeline + Sized {
         Fut: Future,
     {
         ThenBuffered {
+            inner: self,
+            func,
+            curr: Default::default(),
+            next: Default::default(),
+            buffer,
+        }
+    }
+
+    /// Apply an async function to each item, running up to `buffer` futures
+    /// concurrently and yielding results in completion order.
+    ///
+    /// Unlike [`then_buffered`](Self::then_buffered), faster futures may
+    /// overtake slower ones in the output.
+    ///
+    /// See [`ThenBufferedUnordered`].
+    fn then_buffered_unordered<F, Fut>(
+        self,
+        buffer: usize,
+        func: F,
+    ) -> ThenBufferedUnordered<Self, F, Fut>
+    where
+        F: FnMut(Self::Item) -> Fut,
+        Fut: Future,
+    {
+        ThenBufferedUnordered {
             inner: self,
             func,
             curr: Default::default(),
