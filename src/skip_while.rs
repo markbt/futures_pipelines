@@ -1,0 +1,46 @@
+use crate::Pipeline;
+use pin_project::pin_project;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+
+/// Pipeline adaptor that skips items while the predicate returns `true`,
+/// then yields all remaining items.
+///
+/// Returned by [`PipelineExt::skip_while`](crate::ext::PipelineExt::skip_while).
+#[pin_project]
+pub struct SkipWhile<P, F> {
+    #[pin]
+    inner: P,
+    func: F,
+    skipping: bool,
+}
+
+impl<P, F> SkipWhile<P, F> {
+    pub(crate) fn new(inner: P, func: F) -> Self {
+        SkipWhile {
+            inner,
+            func,
+            skipping: true,
+        }
+    }
+}
+
+impl<P: Pipeline, F: FnMut(&P::Item) -> bool> Pipeline for SkipWhile<P, F> {
+    type Item = P::Item;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        self.project().inner.poll(cx)
+    }
+
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<P::Item> {
+        let mut this = self.project();
+        loop {
+            let item = this.inner.as_mut().next(cx)?;
+            if *this.skipping && (this.func)(&item) {
+                continue;
+            }
+            *this.skipping = false;
+            return Some(item);
+        }
+    }
+}

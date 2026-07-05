@@ -7,12 +7,16 @@ use crate::filter_map::FilterMap;
 use crate::find::Find;
 use crate::find_map::FindMap;
 use crate::fold::Fold;
+use crate::fuse::Fuse;
 use crate::inspect::Inspect;
 use crate::map::Map;
 use crate::nth::Nth;
 use crate::position::Position;
+use crate::scan::Scan;
 use crate::skip::Skip;
+use crate::skip_while::SkipWhile;
 use crate::take::Take;
+use crate::take_while::TakeWhile;
 use crate::then::Then;
 use crate::then_buffered::ThenBuffered;
 use crate::Pipeline;
@@ -223,6 +227,48 @@ pub trait PipelineExt: Pipeline + Sized {
     /// See [`Nth`].
     fn nth(self, n: usize) -> Nth<Self> {
         Nth::new(self, n)
+    }
+
+    /// Yield items while the predicate returns `true`, then terminate.
+    ///
+    /// The item that fails the predicate is consumed and dropped.
+    ///
+    /// See [`TakeWhile`].
+    fn take_while<F>(self, func: F) -> TakeWhile<Self, F>
+    where
+        F: FnMut(&Self::Item) -> bool,
+    {
+        TakeWhile::new(self, func)
+    }
+
+    /// Skip items while the predicate returns `true`, then yield all remaining.
+    ///
+    /// See [`SkipWhile`].
+    fn skip_while<F>(self, func: F) -> SkipWhile<Self, F>
+    where
+        F: FnMut(&Self::Item) -> bool,
+    {
+        SkipWhile::new(self, func)
+    }
+
+    /// Thread mutable state through each item, yielding mapped results.
+    ///
+    /// Terminates early if the function returns `None`.
+    ///
+    /// See [`Scan`].
+    fn scan<St, B, F>(self, state: St, func: F) -> Scan<Self, St, F>
+    where
+        F: FnMut(&mut St, Self::Item) -> Option<B>,
+    {
+        Scan::new(self, state, func)
+    }
+
+    /// Cache exhaustion so that once `poll` returns `Ready(())`, subsequent
+    /// polls return `Ready(())` immediately.
+    ///
+    /// See [`Fuse`].
+    fn fuse(self) -> Fuse<Self> {
+        Fuse::new(self)
     }
 }
 

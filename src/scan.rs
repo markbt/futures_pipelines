@@ -1,0 +1,58 @@
+use crate::Pipeline;
+use pin_project::pin_project;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+
+/// Pipeline adaptor that threads mutable state through each item, yielding
+/// the mapped result.
+///
+/// If the function returns `None`, the pipeline terminates immediately.
+///
+/// Returned by [`PipelineExt::scan`](crate::ext::PipelineExt::scan).
+#[pin_project]
+pub struct Scan<P, St, F> {
+    #[pin]
+    inner: P,
+    state: St,
+    func: F,
+    done: bool,
+}
+
+impl<P, St, F> Scan<P, St, F> {
+    pub(crate) fn new(inner: P, state: St, func: F) -> Self {
+        Scan {
+            inner,
+            state,
+            func,
+            done: false,
+        }
+    }
+}
+
+impl<P: Pipeline, St, B, F: FnMut(&mut St, P::Item) -> Option<B>> Pipeline for Scan<P, St, F> {
+    type Item = B;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        let this = self.project();
+        if *this.done {
+            return Poll::Ready(());
+        }
+        this.inner.poll(cx)
+    }
+
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<B> {
+        let this = self.project();
+        if *this.done {
+            return None;
+        }
+        let item = this.inner.next(cx)?;
+        match (this.func)(this.state, item) {
+            Some(b) => Some(b),
+            None => {
+                *this.done = true;
+                cx.waker().wake_by_ref();
+                None
+            }
+        }
+    }
+}
