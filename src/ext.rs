@@ -8,6 +8,7 @@ use crate::filter::Filter;
 use crate::filter_map::FilterMap;
 use crate::find::Find;
 use crate::find_map::FindMap;
+use crate::flat_map::FlatMap;
 use crate::fold::Fold;
 use crate::fuse::Fuse;
 use crate::inspect::Inspect;
@@ -95,6 +96,17 @@ pub trait PipelineExt: Pipeline + Sized {
             next: Default::default(),
             buffer,
         }
+    }
+
+    /// Map each item to an iterator and yield all resulting items in order.
+    ///
+    /// See [`FlatMap`].
+    fn flat_map<IntoIt, F>(self, func: F) -> FlatMap<Self, F, IntoIt>
+    where
+        F: FnMut(Self::Item) -> IntoIt,
+        IntoIt: IntoIterator,
+    {
+        FlatMap::new(self, func)
     }
 
     /// Transform each item with a sync function.
