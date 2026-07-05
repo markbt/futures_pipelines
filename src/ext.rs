@@ -1,6 +1,7 @@
 use crate::all::All;
 use crate::any::Any;
 use crate::chain::Chain;
+use crate::chunks::Chunks;
 use crate::drain::Drain;
 use crate::enumerate::Enumerate;
 use crate::filter::Filter;
@@ -12,6 +13,7 @@ use crate::fuse::Fuse;
 use crate::inspect::Inspect;
 use crate::map::Map;
 use crate::nth::Nth;
+use crate::peekable::Peekable;
 use crate::position::Position;
 use crate::scan::Scan;
 use crate::skip::Skip;
@@ -305,6 +307,24 @@ pub trait PipelineExt: Pipeline + Sized {
         Fut: Future,
     {
         TakeUntil::new(self, signal)
+    }
+
+    /// Buffer one item ahead so the next item can be inspected without
+    /// consuming it.
+    ///
+    /// See [`Peekable`].
+    fn peekable(self) -> Peekable<Self> {
+        Peekable::new(self)
+    }
+
+    /// Group items into chunks of at most `size` items.
+    ///
+    /// The last chunk may be smaller if the source is exhausted before a full
+    /// chunk is assembled.
+    ///
+    /// See [`Chunks`].
+    fn chunks(self, size: usize) -> Chunks<Self> {
+        Chunks::new(self, size)
     }
 }
 

@@ -1,0 +1,61 @@
+use crate::Pipeline;
+use pin_project::pin_project;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+
+/// Pipeline adaptor that buffers one item ahead, allowing the next item to be
+/// inspected without consuming it.
+///
+/// Call [`peek`](Peekable::peek) to borrow the next item. The item is still
+/// returned by the next call to [`Pipeline::next`].
+///
+/// `peek` returns the item that is already in the buffer from the most recent
+/// `poll` call. If `poll` has not yet been called — or the buffer was consumed
+/// and `poll` has not been called again — `peek` returns `None`.
+///
+/// Returned by [`PipelineExt::peekable`](crate::ext::PipelineExt::peekable).
+#[pin_project]
+pub struct Peekable<P: Pipeline> {
+    #[pin]
+    inner: P,
+    buf: Option<P::Item>,
+}
+
+impl<P: Pipeline> Peekable<P> {
+    pub(crate) fn new(inner: P) -> Self {
+        Peekable { inner, buf: None }
+    }
+
+    /// Borrow the next item without consuming it.
+    ///
+    /// Returns `None` if no item is buffered. Call `poll` to fill the buffer.
+    pub fn peek(self: Pin<&mut Self>) -> Option<&P::Item> {
+        self.project().buf.as_ref()
+    }
+}
+
+impl<P: Pipeline> Pipeline for Peekable<P> {
+    type Item = P::Item;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        let mut this = self.project();
+        let inner_poll = this.inner.as_mut().poll(cx);
+        if this.buf.is_none() {
+            *this.buf = this.inner.as_mut().next(cx);
+        }
+        if this.buf.is_some() {
+            cx.waker().wake_by_ref();
+            return Poll::Pending;
+        }
+        inner_poll
+    }
+
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<P::Item> {
+        let this = self.project();
+        if let Some(item) = this.buf.take() {
+            cx.waker().wake_by_ref();
+            return Some(item);
+        }
+        this.inner.next(cx)
+    }
+}
