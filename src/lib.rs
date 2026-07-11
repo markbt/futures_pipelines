@@ -55,6 +55,7 @@ pub mod all;
 pub mod any;
 pub mod chain;
 pub mod chunks;
+pub mod cycle;
 pub mod drain;
 pub mod enumerate;
 pub mod ext;
@@ -88,6 +89,7 @@ pub use all::All;
 pub use any::Any;
 pub use chain::Chain;
 pub use chunks::Chunks;
+pub use cycle::Cycle;
 pub use drain::Drain;
 pub use enumerate::Enumerate;
 pub use ext::PipelineExt;
@@ -150,4 +152,19 @@ pub trait Pipeline {
     /// Implementations must call `cx.waker().wake_by_ref()` when returning
     /// `Some`, so that the caller is re-polled to collect subsequent items.
     fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<Self::Item>;
+}
+
+/// Lets a boxed, type-erased pipeline (e.g. `dyn Pipeline<Item = T>`) be used
+/// anywhere a `Pipeline` is expected. See
+/// [`PipelineExt::boxed`](crate::ext::PipelineExt::boxed).
+impl<P: Pipeline + ?Sized> Pipeline for Pin<Box<P>> {
+    type Item = P::Item;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        self.get_mut().as_mut().poll(cx)
+    }
+
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<Self::Item> {
+        self.get_mut().as_mut().next(cx)
+    }
 }

@@ -207,7 +207,7 @@ Full roadmap: `~/.claude/plans/ok-great-i-committed-elegant-quasar.md` (12 sessi
 tiered by difficulty, with per-method API notes). Update the status below as each
 session completes.
 
-### Done (Sessions 1-11)
+### Done (Sessions 1-12 — roadmap complete)
 
 `map`, `filter`, `filter_map`, `enumerate`, `inspect`, `take`, `skip`, `count`,
 `collect`, `fold`, `for_each`, `any`, `all`, `find`, `find_map`, `position`, `last`,
@@ -215,9 +215,4 @@ session completes.
 `peekable`, `chunks`, `unzip`, `min`/`max` (+ `_by`/`_by_key`), `sum`, `product`,
 `concat`, `partition`, `then_buffered_unordered`, `flat_map` (sync), `flatten`,
 `flatten_buffered`, `flat_map_buffered`, `for_each_async`, `for_each_concurrent`,
-`fold_async`
-
-### Remaining
-
-**Session 12 (advanced/misc)** — `boxed` (object-safe `dyn Pipeline`), `cycle`
-(repeat source infinitely; needs `Clone` source).
+`fold_async`, `boxed`, `cycle`

@@ -2,6 +2,7 @@ use crate::all::All;
 use crate::any::Any;
 use crate::chain::Chain;
 use crate::chunks::Chunks;
+use crate::cycle::Cycle;
 use crate::drain::Drain;
 use crate::enumerate::Enumerate;
 use crate::filter::Filter;
@@ -32,6 +33,7 @@ use crate::Pipeline;
 use std::cmp::Ordering;
 use std::future::Future;
 use std::ops::{Add, Mul};
+use std::pin::Pin;
 
 /// Extension methods for all [`Pipeline`] implementors.
 pub trait PipelineExt: Pipeline + Sized {
@@ -39,6 +41,29 @@ pub trait PipelineExt: Pipeline + Sized {
     /// pipeline is exhausted.
     fn drain(self) -> Drain<Self> {
         Drain::new(self)
+    }
+
+    /// Erase the concrete pipeline type behind a heap allocation.
+    ///
+    /// Useful when a function needs to return different pipeline chains
+    /// depending on a runtime condition, or to avoid deeply nested generic
+    /// types in a struct field.
+    fn boxed<'a>(self) -> Pin<Box<dyn Pipeline<Item = Self::Item> + 'a>>
+    where
+        Self: Sized + 'a,
+    {
+        Box::pin(self)
+    }
+
+    /// Repeat this pipeline endlessly, re-creating it from a clone of its
+    /// initial state each time it exhausts.
+    ///
+    /// See [`Cycle`].
+    fn cycle(self) -> Cycle<Self>
+    where
+        Self: Clone,
+    {
+        Cycle::new(self)
     }
 
     /// Apply an async function to each item in sequence, one at a time.
