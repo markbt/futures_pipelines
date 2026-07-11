@@ -155,6 +155,15 @@ impl<...> Pipeline for MyBuffered<...> {
 `curr` still has pending futures. Always check `curr.len() > 0` before
 propagating `Ready`. See `ThenBuffered` for the reference implementation.
 
+**Common mistake**: calling `cx.waker().wake_by_ref()` from `poll()` just
+because buffered results are non-empty. Only `next()` should wake, and only
+when it returns `Some` (see the `wake_by_ref` protocol above). A downstream
+sequential stage (e.g. `Then`) may leave buffered results undrained for a
+while by design — waking unconditionally from `poll()` in that case makes
+the task perpetually runnable, which starves `start_paused = true` tests of
+any clock advancement (looks like a hang, but is actually a tight busy-loop).
+`ThenBuffered::poll()` never calls `wake_by_ref()`; follow that pattern.
+
 ## Testing conventions
 
 All tests use `#[tokio::test(start_paused = true)]`. Tokio's paused-time mode
@@ -194,17 +203,23 @@ fix ThenBuffered premature completion
 
 ## Planned combinators
 
-### Simple (no subexecutor required)
+Full roadmap: `~/.claude/plans/ok-great-i-committed-elegant-quasar.md` (12 sessions,
+tiered by difficulty, with per-method API notes). Update the status below as each
+session completes.
 
-`map`, `filter`, `filter_map`, `enumerate`, `take`, `skip`, `take_while`,
-`skip_while`, `chain`, `peekable`, `collect`, `fold`, `count`, `for_each`
+### Done (Sessions 1-10)
 
-### Subexecutor (careful `poll` impl required)
+`map`, `filter`, `filter_map`, `enumerate`, `inspect`, `take`, `skip`, `count`,
+`collect`, `fold`, `for_each`, `any`, `all`, `find`, `find_map`, `position`, `last`,
+`nth`, `take_while`, `skip_while`, `scan`, `fuse`, `chain`, `zip`, `take_until`,
+`peekable`, `chunks`, `unzip`, `min`/`max` (+ `_by`/`_by_key`), `sum`, `product`,
+`concat`, `partition`, `then_buffered_unordered`, `flat_map` (sync), `flatten`,
+`flatten_buffered`, `flat_map_buffered`
 
-`then_buffered_unordered` — like `then_buffered` but yields in completion order
-rather than source order (use `FuturesUnordered` instead of `FuturesOrdered`).
+### Remaining
 
-`flat_map` / `flatten` — each item produces a new inner `Pipeline`; all inner
-pipelines must be polled during the outer `poll()`.
+**Session 11 (T3 async terminals)** — `for_each_async`, `for_each_concurrent`,
+`fold_async`: consume the pipeline using an async function applied to each item.
 
-`zip` — when both sides are async pipelines, both must be driven in `poll()`.
+**Session 12 (advanced/misc)** — `boxed` (object-safe `dyn Pipeline`), `cycle`
+(repeat source infinitely; needs `Clone` source).
