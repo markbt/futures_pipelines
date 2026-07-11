@@ -43,8 +43,12 @@ impl<P: Pipeline> Pipeline for Peekable<P> {
         if this.buf.is_none() {
             *this.buf = this.inner.as_mut().next(cx);
         }
+        // Don't wake_by_ref() here: waking belongs to next() (only when it
+        // actually returns Some, see below). A downstream sequential stage
+        // may leave the buffered item undrained for a while by design —
+        // waking unconditionally here would busy-loop forever waiting for
+        // that drain, starving paused-time clocks of any advancement.
         if this.buf.is_some() {
-            cx.waker().wake_by_ref();
             return Poll::Pending;
         }
         inner_poll

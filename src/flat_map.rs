@@ -45,9 +45,13 @@ where
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
         let mut this = self.project();
         let inner_poll = this.inner.as_mut().poll(cx);
-        // Don't signal Ready while a non-empty inner iter may remain.
+        // Don't signal Ready while a non-empty inner iter may remain. Don't
+        // wake_by_ref() here though: waking belongs to next() (only when it
+        // actually returns Some). A downstream sequential stage may leave
+        // the remaining items undrained for a while by design — waking
+        // unconditionally here would busy-loop forever waiting for that
+        // drain, starving paused-time clocks of any advancement.
         if this.iter.is_some() && inner_poll.is_ready() {
-            cx.waker().wake_by_ref();
             return Poll::Pending;
         }
         inner_poll
@@ -58,10 +62,18 @@ where
         loop {
             // Drain the current inner iterator if one is active.
             if let Some(item) = this.iter.as_mut().and_then(|it| it.next()) {
+                cx.waker().wake_by_ref();
                 return Some(item);
             }
-            // Current iter exhausted (or not yet started); get the next source item.
-            *this.iter = None;
+            if this.iter.is_some() {
+                // The current inner iterator just became empty. poll()'s
+                // "iter.is_some() && inner ready" check depends on this
+                // transition to know when it can finally report Ready, so
+                // wake even though this call might not have a new item to
+                // hand back yet (e.g. if the source is also exhausted).
+                *this.iter = None;
+                cx.waker().wake_by_ref();
+            }
             let source = this.inner.as_mut().next(cx)?;
             *this.iter = Some((this.func)(source).into_iter());
         }

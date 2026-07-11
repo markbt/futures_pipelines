@@ -4,6 +4,30 @@ use std::pin::pin;
 use std::task::Poll;
 use tokio::time::Duration;
 
+/// Like the plain `collect` helper used elsewhere, but caps the number of
+/// `poll()` calls, turning a busy-loop (spurious `wake_by_ref` in `poll()`)
+/// into a fast assertion failure instead of a hang.
+async fn collect_bounded<P: Pipeline>(pipeline: P, max_polls: usize) -> Vec<P::Item> {
+    let mut p = pin!(pipeline);
+    let mut items = Vec::new();
+    let mut count = 0usize;
+    poll_fn(|cx| {
+        count += 1;
+        assert!(
+            count <= max_polls,
+            "exceeded {max_polls} poll() calls without completing — likely a busy-loop \
+             (spurious wake_by_ref in poll()) starving the paused clock from advancing"
+        );
+        let ready = p.as_mut().poll(cx);
+        while let Some(item) = p.as_mut().next(cx) {
+            items.push(item);
+        }
+        ready
+    })
+    .await;
+    items
+}
+
 // --- peekable ---
 
 #[tokio::test(start_paused = true)]
@@ -70,6 +94,32 @@ async fn peekable_multiple_peeks_same_item() {
     .await;
 }
 
+// Peekable::poll() must not wake_by_ref() itself just because it has a
+// buffered item. A downstream sequential `.then()` won't drain it until its
+// own current future resolves; if Peekable keeps rescheduling itself in the
+// meantime, the task never goes idle and the paused clock never advances —
+// so `.then()`'s own sleep never fires either. Two items so the second one
+// sits buffered while `.then()` is busy with the first (a single item would
+// drain the instant it's produced, never exercising the bug).
+#[tokio::test(start_paused = true)]
+async fn peekable_does_not_busy_loop_behind_slow_then() {
+    let result = collect_bounded(
+        iter(1u64..=2)
+            .then_buffered(2, |x| async move {
+                tokio::time::sleep(Duration::from_millis(10 * x)).await;
+                x
+            })
+            .peekable()
+            .then(|x| async move {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                x
+            }),
+        300,
+    )
+    .await;
+    assert_eq!(result, vec![1, 2]);
+}
+
 // --- chunks ---
 
 #[tokio::test(start_paused = true)]
@@ -113,4 +163,29 @@ async fn chunks_with_async_inner() {
         .collect()
         .await;
     assert_eq!(result, vec![vec![1, 2, 3], vec![4, 5, 6], vec![7]]);
+}
+
+// Chunks::poll() must not wake_by_ref() itself just because a full (or
+// final partial) chunk is buffered. A downstream sequential `.then()` won't
+// drain it until its own current future resolves; if Chunks keeps
+// rescheduling itself in the meantime, the task never goes idle and the
+// paused clock never advances. Two chunks so the second sits buffered while
+// `.then()` is busy with the first.
+#[tokio::test(start_paused = true)]
+async fn chunks_does_not_busy_loop_behind_slow_then() {
+    let result = collect_bounded(
+        iter(1u64..=4)
+            .then_buffered(4, |x| async move {
+                tokio::time::sleep(Duration::from_millis(10 * x)).await;
+                x
+            })
+            .chunks(2)
+            .then(|chunk| async move {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                chunk
+            }),
+        300,
+    )
+    .await;
+    assert_eq!(result, vec![vec![1, 2], vec![3, 4]]);
 }

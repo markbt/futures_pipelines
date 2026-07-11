@@ -1,5 +1,31 @@
-use futures_pipelines::{iter, PipelineExt};
+use futures_pipelines::{iter, Pipeline, PipelineExt};
+use std::future::poll_fn;
+use std::pin::pin;
 use std::time::Duration;
+
+/// Like the plain `collect` helper used elsewhere, but caps the number of
+/// `poll()` calls, turning a busy-loop (spurious `wake_by_ref` in `poll()`)
+/// into a fast assertion failure instead of a hang.
+async fn collect_bounded<P: Pipeline>(pipeline: P, max_polls: usize) -> Vec<P::Item> {
+    let mut p = pin!(pipeline);
+    let mut items = Vec::new();
+    let mut count = 0usize;
+    poll_fn(|cx| {
+        count += 1;
+        assert!(
+            count <= max_polls,
+            "exceeded {max_polls} poll() calls without completing — likely a busy-loop \
+             (spurious wake_by_ref in poll()) starving the paused clock from advancing"
+        );
+        let ready = p.as_mut().poll(cx);
+        while let Some(item) = p.as_mut().next(cx) {
+            items.push(item);
+        }
+        ready
+    })
+    .await;
+    items
+}
 
 #[tokio::test(start_paused = true)]
 async fn flat_map_yields_all_items() {
@@ -77,4 +103,32 @@ async fn flat_map_count() {
     let n = iter(1..=5).flat_map(|x| 0..x).count().await;
     // 1 + 2 + 3 + 4 + 5 = 15 items
     assert_eq!(n, 15);
+}
+
+// FlatMap::poll() must not wake_by_ref() itself just because it still has a
+// non-empty inner iterator and the outer source has finished. A downstream
+// sequential `.then()` won't drain the remaining items until its own
+// current future resolves; if FlatMap keeps rescheduling itself in the
+// meantime, the task never goes idle and the paused clock never advances —
+// so `.then()`'s own sleep never fires either. The outer source here is a
+// single-item then_buffered so it becomes Ready quickly, while the 3-item
+// inner iterator it expands into still has 2 undrained items once `.then()`
+// starts its slow first future — exactly the state that must not busy-loop.
+#[tokio::test(start_paused = true)]
+async fn flat_map_does_not_busy_loop_behind_slow_then() {
+    let result = collect_bounded(
+        iter([1u64])
+            .then_buffered(1, |_| async move {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+                vec![10u64, 20, 30]
+            })
+            .flat_map(|v| v.into_iter())
+            .then(|x| async move {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                x
+            }),
+        300,
+    )
+    .await;
+    assert_eq!(result, vec![10, 20, 30]);
 }
