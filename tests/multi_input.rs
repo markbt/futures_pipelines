@@ -1,5 +1,34 @@
-use futures_pipelines::{iter, PipelineExt};
+use futures_pipelines::{iter, Pipeline, PipelineExt};
+use std::future::poll_fn;
+use std::pin::pin;
 use tokio::time::Duration;
+
+/// Like the plain `collect` helper used elsewhere, but caps the number of
+/// `poll()` calls. A combinator that spuriously wakes itself every cycle
+/// (see `feedback_poll_wake_by_ref` memory / CLAUDE.md) keeps the task
+/// runnable forever, which starves Tokio's `start_paused` clock from ever
+/// auto-advancing — an unbounded `.await` would hang the test suite. This
+/// bound turns that into a clear, fast assertion failure instead.
+async fn collect_bounded<P: Pipeline>(pipeline: P, max_polls: usize) -> Vec<P::Item> {
+    let mut p = pin!(pipeline);
+    let mut items = Vec::new();
+    let mut count = 0usize;
+    poll_fn(|cx| {
+        count += 1;
+        assert!(
+            count <= max_polls,
+            "exceeded {max_polls} poll() calls without completing — likely a busy-loop \
+             (spurious wake_by_ref in poll()) starving the paused clock from advancing"
+        );
+        let ready = p.as_mut().poll(cx);
+        while let Some(item) = p.as_mut().next(cx) {
+            items.push(item);
+        }
+        ready
+    })
+    .await;
+    items
+}
 
 // --- chain ---
 
@@ -90,6 +119,40 @@ async fn zip_with_async_sources() {
         .collect()
         .await;
     assert_eq!(result, vec![(1, 10), (2, 11), (3, 12)]);
+}
+
+// Zip::poll() must not wake_by_ref() itself just because a pair is
+// buffered. A downstream sequential `.then()` only drains one item at a
+// time and won't pop a new pair until its own current future resolves. With
+// a single pair that's invisible (it drains the instant it's produced), so
+// this uses two: pair 1 arrives and Then immediately starts a slow consumer
+// future for it; pair 2 arrives while Then is still busy with pair 1 and
+// sits buffered for a long stretch. If Zip keeps rescheduling itself every
+// cycle while that pair sits undrained, the task never goes idle and the
+// paused clock never advances — so Then's own sleep for pair 1 never fires
+// either, and the whole pipeline stalls forever instead of just being late.
+// Bounded via `collect_bounded` so the bug shows up as a fast assertion
+// failure rather than an actual hang.
+#[tokio::test(start_paused = true)]
+async fn zip_does_not_busy_loop_behind_slow_then() {
+    let result = collect_bounded(
+        iter(1u64..=2)
+            .then_buffered(2, |x| async move {
+                tokio::time::sleep(Duration::from_millis(10 * x)).await;
+                x
+            })
+            .zip(iter([10u64, 20]).then_buffered(2, |x| async move {
+                tokio::time::sleep(Duration::from_millis(10 * (x / 10))).await;
+                x
+            }))
+            .then(|pair| async move {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                pair
+            }),
+        300,
+    )
+    .await;
+    assert_eq!(result, vec![(1, 10), (2, 20)]);
 }
 
 // --- take_until ---
