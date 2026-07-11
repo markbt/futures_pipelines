@@ -15,6 +15,7 @@ use crate::fold::Fold;
 use crate::fold_async::FoldAsync;
 use crate::fuse::Fuse;
 use crate::inspect::Inspect;
+use crate::into_stream::IntoStream;
 use crate::map::Map;
 use crate::nth::Nth;
 use crate::peekable::Peekable;
@@ -100,6 +101,16 @@ pub trait PipelineExt: Pipeline + Sized {
         L: Pipeline<Item = Self::Item>,
     {
         Either::Right(self)
+    }
+
+    /// Adapt this pipeline into a [`futures::Stream`].
+    ///
+    /// See [`IntoStream`].
+    fn into_stream(self) -> IntoStream<Self>
+    where
+        Self: Sized,
+    {
+        IntoStream { inner: self }
     }
 
     /// Apply an async function to each item in sequence, one at a time.

@@ -228,11 +228,16 @@ Not part of the original 12-session roadmap; tracked here as they land.
 re-exported as `futures_pipelines::Either`); `boxed()` is now genuinely
 `Send`-bounded, with `boxed_local()` added for the non-`Send` case (a
 `tests/send_bounds.rs` compile-time guard checks `Send` propagates through
-`boxed()` and a representative combinator chain).
+`boxed()` and a representative combinator chain); `into_stream()`/
+`from_stream()` baseline bridges to/from `futures::Stream` (see
+`src/into_stream.rs` and `src/from_stream.rs` for exactly what each bridge
+does and doesn't protect against — `into_stream()` preserves pipeline
+correctness only as long as the resulting `Stream` keeps getting polled
+promptly; `from_stream()` can't undo staleness caused by a lazy combinator
+already buried inside the wrapped stream chain, only staleness that would
+come from *outside* it).
 
-**Remaining**: `into_stream`/`from_stream` baseline bridges to/from
-`futures::Stream`; `into_stream_tokio_spawned`/`from_stream_tokio_spawned`
-and their `_async_std_spawned` counterparts (feature-gated, spawn a task to
-drive the source independently of however the other end gets polled — a
-baseline bridge alone can reintroduce the subexecutor problem since it's only ever
-driven when *something else* polls it).
+**Remaining**: `into_stream_tokio_spawned`/`from_stream_tokio_spawned` and
+their `_async_std_spawned` counterparts (feature-gated, spawn a task to
+drive the source independently of however the other end gets polled — this
+is what actually closes the gaps the baseline bridges leave open above).
