@@ -219,3 +219,19 @@ session completes.
 `concat`, `partition`, `then_buffered_unordered`, `flat_map` (sync), `flatten`,
 `flatten_buffered`, `flat_map_buffered`, `for_each_async`, `for_each_concurrent`,
 `fold_async`, `boxed`, `cycle`
+
+### Post-roadmap extensions (see `either`/`Send`/stream-bridge discussion)
+
+Not part of the original 12-session roadmap; tracked here as they land.
+
+**Done**: `left_pipeline`/`right_pipeline` (via the `either` crate's `Either`,
+re-exported as `futures_pipelines::Either`).
+
+**Remaining**: split `boxed()` into a real `Send`-bounded `boxed()` plus a
+`boxed_local()` (today's `boxed()` is actually the local/non-Send variant);
+`into_stream`/`from_stream` baseline bridges to/from `futures::Stream`;
+`into_stream_tokio_spawned`/`from_stream_tokio_spawned` and their
+`_async_std_spawned` counterparts (feature-gated, spawn a task to drive the
+source independently of however the other end gets polled — a baseline
+bridge alone can reintroduce the subexecutor problem since it's only ever
+driven when *something else* polls it).

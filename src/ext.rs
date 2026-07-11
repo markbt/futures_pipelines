@@ -30,6 +30,7 @@ use crate::then_buffered::ThenBuffered;
 use crate::then_buffered_unordered::ThenBufferedUnordered;
 use crate::zip::Zip;
 use crate::Pipeline;
+use either::Either;
 use std::cmp::Ordering;
 use std::future::Future;
 use std::ops::{Add, Mul};
@@ -64,6 +65,26 @@ pub trait PipelineExt: Pipeline + Sized {
         Self: Clone,
     {
         Cycle::new(self)
+    }
+
+    /// Wrap this pipeline as the left arm of an [`Either`], so it shares a
+    /// type with a differently-typed pipeline returned from the right arm of
+    /// the same runtime branch — without the heap allocation `boxed()`
+    /// requires.
+    fn left_pipeline<R>(self) -> Either<Self, R>
+    where
+        R: Pipeline<Item = Self::Item>,
+    {
+        Either::Left(self)
+    }
+
+    /// Wrap this pipeline as the right arm of an [`Either`]. See
+    /// [`left_pipeline`](Self::left_pipeline).
+    fn right_pipeline<L>(self) -> Either<L, Self>
+    where
+        L: Pipeline<Item = Self::Item>,
+    {
+        Either::Right(self)
     }
 
     /// Apply an async function to each item in sequence, one at a time.
