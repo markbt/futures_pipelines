@@ -257,5 +257,15 @@ stream is just another prompt consumer, and prompt consumption was never
 what was missing in that case). Don't conflate the two — see
 `tests/tokio_spawned.rs` for both correctly-scoped demonstrations.
 
-**Remaining**: `_async_std_spawned` counterparts, same shape as the tokio
-ones.
+**Dropped**: `_async_std_spawned` counterparts. `async_std::task::spawn`
+runs on async-std's own global thread pool, entirely independent of
+whatever Tokio runtime the caller is in — so (a) whatever gets wrapped
+can't safely use `tokio::time`/other tokio-runtime-bound resources
+internally, since it'd be driven on a non-Tokio thread and panic, and (b)
+this whole suite's `#[tokio::test(start_paused = true)]` paused clock can't
+verify that spawned task's internal timing at all (async-std's own timers
+run on real wall-clock time). Given the friction and no concrete demand,
+deliberately deferred rather than shipped with reduced test rigor or
+flaky real-wall-clock timing tests. Revisit if there's real demand —
+`tests/tokio_spawned.rs` and `src/tokio_spawned.rs` are the template to
+follow if so.
