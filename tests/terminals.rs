@@ -15,6 +15,12 @@ async fn find_returns_none_when_no_match() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn find_empty_source() {
+    let result = iter(0..0i32).find(|x| *x == 3).await;
+    assert_eq!(result, None);
+}
+
+#[tokio::test(start_paused = true)]
 async fn find_short_circuits() {
     let mut seen = Vec::new();
     let result = iter(1..=10)
@@ -43,6 +49,14 @@ async fn find_map_returns_none_when_no_match() {
     assert_eq!(result, None);
 }
 
+#[tokio::test(start_paused = true)]
+async fn find_map_empty_source() {
+    let result = iter(0..0i32)
+        .find_map(|x| if x > 0 { Some(x) } else { None })
+        .await;
+    assert_eq!(result, None);
+}
+
 // --- position ---
 
 #[tokio::test(start_paused = true)]
@@ -54,6 +68,12 @@ async fn position_returns_correct_index() {
 #[tokio::test(start_paused = true)]
 async fn position_returns_none_when_no_match() {
     let result = iter(1..=5).position(|x| *x == 10).await;
+    assert_eq!(result, None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn position_empty_source() {
+    let result = iter(0..0i32).position(|x| *x == 3).await;
     assert_eq!(result, None);
 }
 
@@ -99,6 +119,12 @@ async fn nth_returns_item_at_index() {
 #[tokio::test(start_paused = true)]
 async fn nth_past_end_returns_none() {
     let result = iter(1..=5).nth(10).await;
+    assert_eq!(result, None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn nth_empty_source() {
+    let result = iter(0..0i32).nth(0).await;
     assert_eq!(result, None);
 }
 

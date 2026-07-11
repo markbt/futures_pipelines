@@ -75,6 +75,12 @@ async fn take_while_none_match() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn take_while_empty_source() {
+    let result = iter(0..0i32).take_while(|x| *x < 4).collect().await;
+    assert_eq!(result, Vec::<i32>::new());
+}
+
+#[tokio::test(start_paused = true)]
 async fn take_while_stops_after_first_failure() {
     // Items after the failing item are not visited even if they would pass.
     let mut seen = Vec::new();
@@ -105,6 +111,12 @@ async fn skip_while_all_skipped() {
 async fn skip_while_none_skipped() {
     let result = iter(1..=5).skip_while(|x| *x > 10).collect().await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn skip_while_empty_source() {
+    let result = iter(0..0i32).skip_while(|x| *x < 4).collect().await;
+    assert_eq!(result, Vec::<i32>::new());
 }
 
 #[tokio::test(start_paused = true)]

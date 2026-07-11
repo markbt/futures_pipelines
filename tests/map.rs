@@ -29,6 +29,12 @@ async fn map_preserves_order() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn map_empty_source() {
+    let result = collect(iter([] as [i32; 0]).map(|x| x * 2)).await;
+    assert_eq!(result, Vec::<i32>::new());
+}
+
+#[tokio::test(start_paused = true)]
 async fn filter_keeps_matching_items() {
     let result = collect(iter(1..=6).filter(|x| x % 2 == 0)).await;
     assert_eq!(result, vec![2, 4, 6]);
@@ -37,6 +43,12 @@ async fn filter_keeps_matching_items() {
 #[tokio::test(start_paused = true)]
 async fn filter_empty_when_none_match() {
     let result = collect(iter(1..=5).filter(|x| *x > 10)).await;
+    assert_eq!(result, Vec::<i32>::new());
+}
+
+#[tokio::test(start_paused = true)]
+async fn filter_empty_source() {
+    let result = collect(iter([] as [i32; 0]).filter(|x| *x > 0)).await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
@@ -50,5 +62,11 @@ async fn filter_map_transforms_and_filters() {
 #[tokio::test(start_paused = true)]
 async fn filter_map_all_none_yields_empty() {
     let result = collect(iter(1..=3).filter_map(|_| Option::<i32>::None)).await;
+    assert_eq!(result, Vec::<i32>::new());
+}
+
+#[tokio::test(start_paused = true)]
+async fn filter_map_empty_source() {
+    let result = collect(iter([] as [i32; 0]).filter_map(Some)).await;
     assert_eq!(result, Vec::<i32>::new());
 }

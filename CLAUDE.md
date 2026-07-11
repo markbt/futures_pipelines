@@ -177,6 +177,9 @@ making timing-sensitive tests fast and deterministic.
 | **Completeness** | All items are delivered. Use a counter or collected vec. |
 | **Ordering** | Items arrive in source order. Collect into a `Vec` and compare. |
 | **Timeliness** | For subexecutor combinators: inner futures complete at their scheduled time. Measure `t0.elapsed().saturating_sub(dur)` using `tokio::time::Instant`. Assert `max_late == Duration::ZERO`. |
+| **Empty source** | Result is empty (or `None`) and, crucially, the pipeline actually *terminates*. Use a real `iter([])`/`iter(0..0)`, not just "a non-empty source where the predicate always fails" — those are semantically similar but exercise a different code path. |
+
+**Why empty source is its own category**: `Iter::poll()` returns `Pending` until `next()` is actually called and proves the underlying iterator is exhausted — an empty source still requires one `next()` round-trip before `poll()` reports `Ready`. Combinators that restart or re-create inner state on exhaustion (see `Cycle`) can misjudge "did this repetition ever produce anything" and loop forever on an empty source even though they behave correctly on non-empty ones. Always write a dedicated empty-source test per combinator, and run it in isolation with a hard kill timeout the first time (`timeout -s KILL 5 cargo test <name> -- --exact`) rather than trusting the full suite's own timeout — a busy-loop can consume CPU indefinitely instead of failing fast.
 
 ### Stream comparison tests
 

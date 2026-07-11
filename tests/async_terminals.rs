@@ -34,6 +34,18 @@ async fn for_each_async_runs_sequentially() {
     assert_eq!(t0.elapsed(), Duration::from_millis(60));
 }
 
+#[tokio::test(start_paused = true)]
+async fn for_each_async_empty_source() {
+    let mut count = 0usize;
+    iter([] as [u64; 0])
+        .for_each_async(|_| {
+            count += 1;
+            async move {}
+        })
+        .await;
+    assert_eq!(count, 0);
+}
+
 // --- for_each_concurrent ---
 
 #[tokio::test(start_paused = true)]
@@ -65,6 +77,18 @@ async fn for_each_concurrent_runs_futures_concurrently() {
         })
         .await;
     assert_eq!(t0.elapsed(), Duration::from_millis(30));
+}
+
+#[tokio::test(start_paused = true)]
+async fn for_each_concurrent_empty_source() {
+    let mut count = 0usize;
+    iter([] as [u64; 0])
+        .for_each_concurrent(4, |_| {
+            count += 1;
+            async move {}
+        })
+        .await;
+    assert_eq!(count, 0);
 }
 
 // --- fold_async ---

@@ -41,3 +41,11 @@ async fn inspect_does_not_alter_items() {
     let result = collect(iter(10..=12).inspect(|_| {})).await;
     assert_eq!(result, vec![10, 11, 12]);
 }
+
+#[tokio::test(start_paused = true)]
+async fn inspect_empty_source() {
+    let mut calls = 0usize;
+    let result = collect(iter([] as [i32; 0]).inspect(|_| calls += 1)).await;
+    assert_eq!(result, Vec::<i32>::new());
+    assert_eq!(calls, 0);
+}

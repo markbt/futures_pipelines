@@ -3,6 +3,31 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+// --- then ---
+
+#[tokio::test(start_paused = true)]
+async fn then_empty_source() {
+    let result = iter([] as [u64; 0])
+        .then(|x| async move { x * 2 })
+        .collect()
+        .await;
+    assert_eq!(result, Vec::<u64>::new());
+}
+
+// --- then_buffered ---
+
+#[tokio::test(start_paused = true)]
+async fn then_buffered_empty_source() {
+    let result = iter([] as [u64; 0])
+        .then_buffered(4, |x| async move {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            x
+        })
+        .collect()
+        .await;
+    assert_eq!(result, Vec::<u64>::new());
+}
+
 // Items still in-flight when the source exhausts must be delivered.
 // Uses a buffer equal to the item count so the source is exhausted on the
 // first poll, and staggered sleep durations so that later items remain

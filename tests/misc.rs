@@ -10,6 +10,12 @@ async fn boxed_preserves_items() {
     assert_eq!(result, vec![2, 4, 6, 8, 10]);
 }
 
+#[tokio::test(start_paused = true)]
+async fn boxed_empty_source() {
+    let result = iter([] as [i32; 0]).map(|x| x * 2).boxed().collect().await;
+    assert_eq!(result, Vec::<i32>::new());
+}
+
 fn make_pipeline(double: bool) -> Pin<Box<dyn Pipeline<Item = i32>>> {
     if double {
         iter(1..=3).map(|x| x * 2).boxed()

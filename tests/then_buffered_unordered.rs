@@ -4,6 +4,18 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::time::Instant;
 
+#[tokio::test(start_paused = true)]
+async fn empty_source_yields_nothing() {
+    let result = iter([] as [usize; 0])
+        .then_buffered_unordered(4, |v| async move {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            v
+        })
+        .collect()
+        .await;
+    assert_eq!(result, Vec::<usize>::new());
+}
+
 // All in-flight items must be delivered even when the source exhausts before
 // all futures complete.
 #[tokio::test(start_paused = true)]

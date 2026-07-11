@@ -99,6 +99,18 @@ async fn zip_empty_first() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn zip_empty_second() {
+    let result = iter(1..=5).zip(iter(0..0i32)).collect().await;
+    assert_eq!(result, Vec::<(i32, i32)>::new());
+}
+
+#[tokio::test(start_paused = true)]
+async fn zip_both_empty() {
+    let result = iter(0..0i32).zip(iter(0..0i32)).collect().await;
+    assert_eq!(result, Vec::<(i32, i32)>::new());
+}
+
+#[tokio::test(start_paused = true)]
 async fn zip_both_same_length() {
     let result = iter(1..=5).zip(iter(6..=10)).collect().await;
     assert_eq!(result, vec![(1, 6), (2, 7), (3, 8), (4, 9), (5, 10)]);
@@ -169,6 +181,15 @@ async fn take_until_stops_on_signal() {
         .collect()
         .await;
     assert_eq!(result, vec![1, 2, 3]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn take_until_empty_source() {
+    let result = iter([] as [i32; 0])
+        .take_until(tokio::time::sleep(Duration::from_millis(100)))
+        .collect()
+        .await;
+    assert_eq!(result, Vec::<i32>::new());
 }
 
 #[tokio::test(start_paused = true)]

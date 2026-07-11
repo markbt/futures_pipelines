@@ -35,6 +35,12 @@ async fn take_more_than_source() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn take_with_empty_source() {
+    let result = collect(iter([] as [i32; 0]).take(3)).await;
+    assert_eq!(result, Vec::<i32>::new());
+}
+
+#[tokio::test(start_paused = true)]
 async fn skip_drops_first_n() {
     let result = collect(iter(1..=5).skip(3)).await;
     assert_eq!(result, vec![4, 5]);
@@ -49,5 +55,11 @@ async fn skip_zero_yields_all() {
 #[tokio::test(start_paused = true)]
 async fn skip_more_than_source_yields_nothing() {
     let result = collect(iter(1..=3).skip(100)).await;
+    assert_eq!(result, Vec::<i32>::new());
+}
+
+#[tokio::test(start_paused = true)]
+async fn skip_with_empty_source() {
+    let result = collect(iter([] as [i32; 0]).skip(3)).await;
     assert_eq!(result, Vec::<i32>::new());
 }
