@@ -188,6 +188,70 @@ the `futures` crate equivalent. That test must assert that streams **do** exhibi
 significant lateness (e.g. `max_late >= Duration::from_millis(50)`), documenting
 that the problem exists in streams and is solved by pipelines.
 
+### Cross-combinator integration and property-based tests
+
+The per-combinator tests above (one file per combinator, four categories)
+catch bugs *within* a single combinator's `poll`/`next` implementation, but
+several real bugs (`Cycle`'s empty-source infinite-restart loop; `Zip`,
+`FlatMapBuffered`, `Peekable`, `Chunks`, and `FlatMap` all busy-looping
+behind a slow downstream `.then()`) only manifested when multiple
+combinators were composed — none of them was buggy in isolation.
+`tests/kitchen_sink.rs` and `tests/property_chains.rs` exist specifically
+to cover that composition surface.
+
+- `tests/kitchen_sink.rs`: hand-designed, realistic multi-stage chains —
+  a sync-only chain checked against a plain `Iterator` reference; a stack
+  of three different subexecutor combinators (`then_buffered` +
+  `flat_map_buffered` + `then_buffered_unordered`) behind a slow sequential
+  terminal, asserting the timeliness invariant holds *transitively* across
+  composition, not just at a single stage; a full stream-bridge round trip
+  (`into_stream`/`from_stream` and their `_tokio_spawned` counterparts,
+  chained through both directions at once to prove they stay decoupled
+  from consumption speed as one stage in a longer chain, not just the
+  single-hop case `tests/tokio_spawned.rs` covers); and `Either`/`boxed`
+  erasing two genuinely different multi-stage chains, not just single
+  combinators.
+- `tests/property_chains.rs`: quickcheck-generated `Vec<i32>` inputs and
+  small generated parameters (buffer sizes clamped to `1..=8` — `0` is a
+  confirmed permanent hang, see `src/then_buffered.rs`) driven through a
+  curated set of representative chain *shapes* (not randomly generated
+  chain structure — see below), checked against a plain `Iterator`-based
+  reference model (order-preserving chains) or a sorted-vec comparison
+  (unordered chains like `then_buffered_unordered`). Includes a property
+  biased toward empty/near-empty inputs — the generalized, combinatorial
+  form of "empty source is a distinct code path" above, and the shape that
+  actually caught the `Cycle` bug — and a property that wraps every
+  generated case in a poll-count cap, fuzzing over the buffer/input-size
+  *combinations* that produce busy-loops instead of relying on one
+  hand-picked combination the way each of the historical bugs was found.
+- Both files share `tests/common/mod.rs` (the directory form, not
+  `tests/common.rs` — that form would be auto-registered as its own test
+  binary) for `collect`/`collect_bounded`, plus a `run_paused` helper in
+  `property_chains.rs`: `#[quickcheck]`'s generated test functions can't be
+  `async fn` and can't compose with `#[tokio::test(start_paused = true)]`,
+  so each generated case instead builds its own `current_thread` runtime
+  with `.enable_time()` and calls `tokio::time::pause()` as the first line
+  inside `block_on` (pausing must happen from within a runtime context).
+  The 19 per-combinator files keep their own local copies of
+  `collect`/`collect_bounded` — migrating them to the shared module isn't
+  worth the churn.
+- Deliberately does **not** property-test real timing/lateness
+  (`Duration`) assertions — reasoning about a timing test's premise is
+  error-prone even for one hand-picked case (this bit the `from_stream`/
+  `into_stream` work twice — see that commit history), and auto-generating
+  many timing scenarios multiplies that risk for little benefit over the
+  paused-time correctness properties (termination, ordering, completeness)
+  that *are* property-tested.
+- Deliberately does **not** implement a generic "random chain of arbitrary
+  combinators" DSL. Every historical composition bug was found by
+  reasoning about a *specific* interaction pattern (a slow sequential
+  consumer behind a buffering producer; restart-on-exhaustion logic
+  misjudging an empty repetition), not by random structural composition —
+  a curated set of chains fuzzed on input/parameter *data* targets that
+  same bug class at far lower implementation cost.
+- `quickcheck` is a dev-dependency only — never promote it to
+  `[dependencies]`.
+
 ### Feature-gated code
 
 `tokio` is both a real optional dependency (behind the `tokio` feature, for
