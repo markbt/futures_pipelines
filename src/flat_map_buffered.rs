@@ -1,0 +1,122 @@
+use crate::Pipeline;
+use pin_project::pin_project;
+use std::collections::VecDeque;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+
+/// Pipeline adaptor that maps each item to an inner [`Pipeline`] and drives
+/// up to `buffer` of them concurrently, yielding their items as they become
+/// available.
+///
+/// All active inner pipelines are driven unconditionally in every `poll()`
+/// call, maintaining the subexecutor invariant even when a downstream
+/// sequential stage is busy.
+///
+/// Inner pipelines are heap-pinned (`Box::pin`) so the outer `Vec` can grow
+/// without invalidating them.
+///
+/// Used by:
+/// - [`PipelineExt::flat_map_buffered`] — maps items to inner pipelines
+/// - [`PipelineExt::flatten`] — identity map, buffer = 1 (sequential)
+/// - [`PipelineExt::flatten_buffered`] — identity map, arbitrary buffer
+#[pin_project]
+pub struct FlatMapBuffered<P, F, P2>
+where
+    P2: Pipeline,
+{
+    #[pin]
+    outer: P,
+    func: F,
+    inners: Vec<Pin<Box<P2>>>,
+    ready: VecDeque<P2::Item>,
+    buffer: usize,
+}
+
+impl<P, F, P2> FlatMapBuffered<P, F, P2>
+where
+    P2: Pipeline,
+{
+    pub(crate) fn new(outer: P, func: F, buffer: usize) -> Self {
+        FlatMapBuffered {
+            outer,
+            func,
+            inners: Vec::new(),
+            ready: VecDeque::new(),
+            buffer,
+        }
+    }
+}
+
+impl<P, F, P2> Pipeline for FlatMapBuffered<P, F, P2>
+where
+    P: Pipeline,
+    F: FnMut(P::Item) -> P2,
+    P2: Pipeline,
+{
+    type Item = P2::Item;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        let mut this = self.project();
+
+        // Always drive outer to keep its internal futures alive.
+        let outer_poll = this.outer.as_mut().poll(cx);
+
+        // Fill available inner slots and drive every active inner pipeline,
+        // repeating until a pass frees no slots. A freshly filled inner must
+        // be driven within the same poll() call (not just pushed and left
+        // for next time), otherwise its internal futures never register a
+        // waker and the pipeline deadlocks.
+        loop {
+            while this.inners.len() < *this.buffer {
+                if let Some(item) = this.outer.as_mut().next(cx) {
+                    this.inners.push(Box::pin((this.func)(item)));
+                } else {
+                    break;
+                }
+            }
+
+            let mut i = 0;
+            let mut removed = false;
+            while i < this.inners.len() {
+                let inner = &mut this.inners[i];
+                let inner_poll = inner.as_mut().poll(cx);
+                while let Some(item) = inner.as_mut().next(cx) {
+                    this.ready.push_back(item);
+                }
+                if inner_poll.is_ready() {
+                    // swap_remove is O(1); cross-pipeline item order is not guaranteed.
+                    this.inners.swap_remove(i);
+                    removed = true;
+                } else {
+                    i += 1;
+                }
+            }
+
+            // Nothing freed up this pass; further looping would not make
+            // progress, so stop and let a future wakeup drive us again.
+            if !removed {
+                break;
+            }
+        }
+
+        // Do not self-wake here: waking belongs to next() (see below). A
+        // downstream sequential stage (e.g. Then) may leave items sitting in
+        // `ready` for a while without draining them, and an unconditional
+        // wake_by_ref here would busy-loop forever waiting for that drain,
+        // starving paused-time tests of any clock advancement.
+        if !this.inners.is_empty() || !this.ready.is_empty() {
+            return Poll::Pending;
+        }
+        // Nothing buffered; propagate outer's completion state.
+        outer_poll
+    }
+
+    fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<P2::Item> {
+        let this = self.project();
+        let item = this.ready.pop_front();
+        if item.is_some() {
+            cx.waker().wake_by_ref();
+        }
+        item
+    }
+}

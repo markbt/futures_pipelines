@@ -9,6 +9,7 @@ use crate::filter_map::FilterMap;
 use crate::find::Find;
 use crate::find_map::FindMap;
 use crate::flat_map::FlatMap;
+use crate::flat_map_buffered::FlatMapBuffered;
 use crate::fold::Fold;
 use crate::fuse::Fuse;
 use crate::inspect::Inspect;
@@ -96,6 +97,43 @@ pub trait PipelineExt: Pipeline + Sized {
             next: Default::default(),
             buffer,
         }
+    }
+
+    /// Flatten a pipeline of pipelines sequentially (one active inner pipeline
+    /// at a time).
+    ///
+    /// See [`FlatMapBuffered`].
+    fn flatten(self) -> FlatMapBuffered<Self, fn(Self::Item) -> Self::Item, Self::Item>
+    where
+        Self::Item: Pipeline,
+    {
+        FlatMapBuffered::new(self, std::convert::identity, 1)
+    }
+
+    /// Flatten a pipeline of pipelines, driving up to `buffer` inner pipelines
+    /// concurrently.
+    ///
+    /// See [`FlatMapBuffered`].
+    fn flatten_buffered(
+        self,
+        buffer: usize,
+    ) -> FlatMapBuffered<Self, fn(Self::Item) -> Self::Item, Self::Item>
+    where
+        Self::Item: Pipeline,
+    {
+        FlatMapBuffered::new(self, std::convert::identity, buffer)
+    }
+
+    /// Map each item to an inner [`Pipeline`] and run up to `buffer` of them
+    /// concurrently, yielding all their items.
+    ///
+    /// See [`FlatMapBuffered`].
+    fn flat_map_buffered<F, P2>(self, buffer: usize, func: F) -> FlatMapBuffered<Self, F, P2>
+    where
+        F: FnMut(Self::Item) -> P2,
+        P2: Pipeline,
+    {
+        FlatMapBuffered::new(self, func, buffer)
     }
 
     /// Map each item to an iterator and yield all resulting items in order.
