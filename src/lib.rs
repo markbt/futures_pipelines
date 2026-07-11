@@ -4,7 +4,7 @@
 //!
 //! A stream chain such as `source.buffered(N).then(slow_fn)` stalls the buffered
 //! stage whenever `then` is waiting for its current future to complete. This
-//! happens because [`Stream::poll_next`] conflates two
+//! happens because [`futures::Stream::poll_next`] conflates two
 //! duties — driving internal futures and delivering items — so a combinator that
 //! has nothing to yield simply returns `Poll::Pending` without advancing anything
 //! inside it.
@@ -165,8 +165,7 @@ pub trait Pipeline {
 }
 
 /// Lets a boxed, type-erased pipeline (e.g. `dyn Pipeline<Item = T>`) be used
-/// anywhere a `Pipeline` is expected. See
-/// [`PipelineExt::boxed`](crate::ext::PipelineExt::boxed).
+/// anywhere a `Pipeline` is expected. See [`PipelineExt::boxed`].
 impl<P: Pipeline + ?Sized> Pipeline for Pin<Box<P>> {
     type Item = P::Item;
 

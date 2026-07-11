@@ -16,9 +16,9 @@ use std::task::{Context, Poll};
 /// without invalidating them.
 ///
 /// Used by:
-/// - [`PipelineExt::flat_map_buffered`] — maps items to inner pipelines
-/// - [`PipelineExt::flatten`] — identity map, buffer = 1 (sequential)
-/// - [`PipelineExt::flatten_buffered`] — identity map, arbitrary buffer
+/// - [`PipelineExt::flat_map_buffered`](crate::ext::PipelineExt::flat_map_buffered) — maps items to inner pipelines
+/// - [`PipelineExt::flatten`](crate::ext::PipelineExt::flatten) — identity map, buffer = 1 (sequential)
+/// - [`PipelineExt::flatten_buffered`](crate::ext::PipelineExt::flatten_buffered) — identity map, arbitrary buffer
 #[pin_project]
 pub struct FlatMapBuffered<P, F, P2>
 where

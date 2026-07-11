@@ -28,7 +28,7 @@ impl<T> Stream for ReceiverStream<T> {
 /// Create a pipeline by spawning a task on the current Tokio runtime that
 /// drains `stream` independently and forwards items over a bounded channel.
 ///
-/// Unlike [`from_stream`], the wrapped stream is driven by its own task on
+/// Unlike [`from_stream()`], the wrapped stream is driven by its own task on
 /// its own schedule — it keeps making progress even if whatever consumes
 /// the returned pipeline never polls it, closing the gap the baseline
 /// bridge leaves open when a lazy combinator is buried inside the stream
