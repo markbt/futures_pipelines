@@ -86,6 +86,8 @@ pub mod take_while;
 pub mod then;
 pub mod then_buffered;
 pub mod then_buffered_unordered;
+#[cfg(feature = "tokio")]
+pub mod tokio_spawned;
 pub mod zip;
 
 pub use all::All;
@@ -123,6 +125,8 @@ pub use take_while::TakeWhile;
 pub use then::Then;
 pub use then_buffered::ThenBuffered;
 pub use then_buffered_unordered::ThenBufferedUnordered;
+#[cfg(feature = "tokio")]
+pub use tokio_spawned::from_stream_tokio_spawned;
 pub use zip::Zip;
 
 /// A pipeline of lazily-produced async items.

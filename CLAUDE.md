@@ -188,6 +188,16 @@ the `futures` crate equivalent. That test must assert that streams **do** exhibi
 significant lateness (e.g. `max_late >= Duration::from_millis(50)`), documenting
 that the problem exists in streams and is solved by pipelines.
 
+### Feature-gated code
+
+`tokio` is both a real optional dependency (behind the `tokio` feature, for
+`_tokio_spawned` bridges) and a dev-dependency (unconditionally, for our own
+`#[tokio::test]` suite) — those are independent; the dev-dependency doesn't
+enable the feature. Always run `cargo test --all-features` before trusting a
+green run, not just plain `cargo test` — the latter silently skips
+feature-gated test targets (see `required-features` in `Cargo.toml`)
+entirely rather than failing.
+
 ### Timeliness test setup
 
 To reliably trigger the subexecutor scenario: set `buffer >= item_count` so the
@@ -235,9 +245,17 @@ does and doesn't protect against — `into_stream()` preserves pipeline
 correctness only as long as the resulting `Stream` keeps getting polled
 promptly; `from_stream()` can't undo staleness caused by a lazy combinator
 already buried inside the wrapped stream chain, only staleness that would
-come from *outside* it).
+come from *outside* it); `into_stream_tokio_spawned()`/
+`from_stream_tokio_spawned()` (behind the `tokio` feature — see
+`src/tokio_spawned.rs`). Spawning genuinely fixes the "something downstream
+of the bridge doesn't poll promptly" case (`into_stream`'s gap), and it
+makes the source get drained on its own schedule independent of whenever
+the returned pipeline gets polled at all (`from_stream`'s gap) — but it
+does *not* fix staleness baked inside the wrapped stream chain itself
+(confirmed by testing: a spawned task calling `.next().await` on a broken
+stream is just another prompt consumer, and prompt consumption was never
+what was missing in that case). Don't conflate the two — see
+`tests/tokio_spawned.rs` for both correctly-scoped demonstrations.
 
-**Remaining**: `into_stream_tokio_spawned`/`from_stream_tokio_spawned` and
-their `_async_std_spawned` counterparts (feature-gated, spawn a task to
-drive the source independently of however the other end gets polled — this
-is what actually closes the gaps the baseline bridges leave open above).
+**Remaining**: `_async_std_spawned` counterparts, same shape as the tokio
+ones.

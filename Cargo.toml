@@ -7,6 +7,14 @@ edition = "2021"
 pin-project = "1"
 futures = "0.3"
 either = "1"
+tokio = { version = "1", optional = true, default-features = false, features = ["rt", "sync"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["full", "test-util"] }
+
+[features]
+tokio = ["dep:tokio"]
+
+[[test]]
+name = "tokio_spawned"
+required-features = ["tokio"]

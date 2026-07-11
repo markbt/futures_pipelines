@@ -32,10 +32,14 @@ use crate::then_buffered_unordered::ThenBufferedUnordered;
 use crate::zip::Zip;
 use crate::Pipeline;
 use either::Either;
+#[cfg(feature = "tokio")]
+use futures::Stream;
 use std::cmp::Ordering;
 use std::future::Future;
 use std::ops::{Add, Mul};
 use std::pin::Pin;
+#[cfg(feature = "tokio")]
+use std::task::Poll;
 
 /// Extension methods for all [`Pipeline`] implementors.
 pub trait PipelineExt: Pipeline + Sized {
@@ -111,6 +115,58 @@ pub trait PipelineExt: Pipeline + Sized {
         Self: Sized,
     {
         IntoStream { inner: self }
+    }
+
+    /// Adapt this pipeline into a [`futures::Stream`] by spawning a task on
+    /// the current Tokio runtime that drives it independently and forwards
+    /// items over a bounded channel.
+    ///
+    /// Unlike [`into_stream`](Self::into_stream), the pipeline is driven by
+    /// its own task on its own schedule — it keeps making progress even if
+    /// the resulting `Stream` is handed to code that doesn't poll it
+    /// promptly (a subexecutor-unsafe combinator stacked on top, or an
+    /// external library that just doesn't poll eagerly). `buffer` bounds
+    /// how far the driving task can run ahead of the consumer.
+    ///
+    /// Requires `Send + 'static` because the pipeline is moved onto a
+    /// spawned task, and a Tokio runtime context to call from (panics
+    /// otherwise, same as `tokio::spawn`).
+    #[cfg(feature = "tokio")]
+    fn into_stream_tokio_spawned(self, buffer: usize) -> impl Stream<Item = Self::Item>
+    where
+        Self: Sized + Send + 'static,
+        Self::Item: Send + 'static,
+    {
+        let (tx, rx) = tokio::sync::mpsc::channel(buffer);
+        tokio::spawn(async move {
+            let mut p = std::pin::pin!(self);
+            loop {
+                let (poll_state, batch) = std::future::poll_fn(|cx| {
+                    let poll_state = p.as_mut().poll(cx);
+                    let mut batch = Vec::new();
+                    while let Some(item) = p.as_mut().next(cx) {
+                        batch.push(item);
+                    }
+                    if batch.is_empty() && poll_state.is_pending() {
+                        Poll::Pending
+                    } else {
+                        Poll::Ready((poll_state, batch))
+                    }
+                })
+                .await;
+
+                for item in batch {
+                    if tx.send(item).await.is_err() {
+                        return;
+                    }
+                }
+
+                if poll_state.is_ready() {
+                    break;
+                }
+            }
+        });
+        crate::tokio_spawned::ReceiverStream::new(rx)
     }
 
     /// Apply an async function to each item in sequence, one at a time.
