@@ -36,7 +36,6 @@ use either::Either;
 use futures::Stream;
 use std::cmp::Ordering;
 use std::future::Future;
-use std::ops::{Add, Mul};
 use std::pin::Pin;
 #[cfg(feature = "tokio")]
 use std::task::Poll;
@@ -129,14 +128,19 @@ pub trait PipelineExt: Pipeline + Sized {
     /// how far the driving task can run ahead of the consumer.
     ///
     /// Requires `Send + 'static` because the pipeline is moved onto a
-    /// spawned task, and a Tokio runtime context to call from (panics
-    /// otherwise, same as `tokio::spawn`).
+    /// spawned task, and a Tokio runtime context to call from.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero, or if called outside a Tokio runtime
+    /// context (same as `tokio::spawn`).
     #[cfg(feature = "tokio")]
     fn into_stream_tokio_spawned(self, buffer: usize) -> impl Stream<Item = Self::Item>
     where
         Self: Sized + Send + 'static,
         Self::Item: Send + 'static,
     {
+        assert!(buffer > 0, "buffer must be greater than zero");
         let (tx, rx) = tokio::sync::mpsc::channel(buffer);
         tokio::spawn(async move {
             let mut p = std::pin::pin!(self);
@@ -189,11 +193,16 @@ pub trait PipelineExt: Pipeline + Sized {
     /// concurrently and preserving source order.
     ///
     /// See [`ThenBuffered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
     fn then_buffered<F, Fut>(self, buffer: usize, func: F) -> ThenBuffered<Self, F, Fut>
     where
         F: FnMut(Self::Item) -> Fut,
         Fut: Future,
     {
+        assert!(buffer > 0, "buffer must be greater than zero");
         ThenBuffered {
             inner: self,
             func,
@@ -210,6 +219,10 @@ pub trait PipelineExt: Pipeline + Sized {
     /// overtake slower ones in the output.
     ///
     /// See [`ThenBufferedUnordered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
     fn then_buffered_unordered<F, Fut>(
         self,
         buffer: usize,
@@ -219,6 +232,7 @@ pub trait PipelineExt: Pipeline + Sized {
         F: FnMut(Self::Item) -> Fut,
         Fut: Future,
     {
+        assert!(buffer > 0, "buffer must be greater than zero");
         ThenBufferedUnordered {
             inner: self,
             func,
@@ -243,6 +257,10 @@ pub trait PipelineExt: Pipeline + Sized {
     /// concurrently.
     ///
     /// See [`FlatMapBuffered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
     fn flatten_buffered(
         self,
         buffer: usize,
@@ -257,6 +275,10 @@ pub trait PipelineExt: Pipeline + Sized {
     /// concurrently, yielding all their items.
     ///
     /// See [`FlatMapBuffered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
     fn flat_map_buffered<F, P2>(self, buffer: usize, func: F) -> FlatMapBuffered<Self, F, P2>
     where
         F: FnMut(Self::Item) -> P2,
@@ -597,23 +619,6 @@ pub trait PipelineExt: Pipeline + Sized {
             .await
             .map(|(_, item)| item)
         }
-    }
-
-    /// Sum all items, returning the additive identity (`Default`) for an empty
-    /// pipeline.
-    fn sum(self) -> impl Future<Output = Self::Item>
-    where
-        Self::Item: Add<Output = Self::Item> + Default,
-    {
-        self.fold(Self::Item::default(), |acc, item| acc + item)
-    }
-
-    /// Multiply all items together, returning `1` for an empty pipeline.
-    fn product(self) -> impl Future<Output = Self::Item>
-    where
-        Self::Item: Mul<Output = Self::Item> + From<u8>,
-    {
-        self.fold(Self::Item::from(1u8), |acc, item| acc * item)
     }
 
     /// Concatenate string-like items into a single `String`.

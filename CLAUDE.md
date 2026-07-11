@@ -212,8 +212,9 @@ to cover that composition surface.
   erasing two genuinely different multi-stage chains, not just single
   combinators.
 - `tests/property_chains.rs`: quickcheck-generated `Vec<i32>` inputs and
-  small generated parameters (buffer sizes clamped to `1..=8` — `0` is a
-  confirmed permanent hang, see `src/then_buffered.rs`) driven through a
+  small generated parameters (buffer sizes clamped to `1..=8` — `0` now
+  panics at construction via an `assert!(buffer > 0)`, so it's excluded from
+  the generated range rather than tested here) driven through a
   curated set of representative chain *shapes* (not randomly generated
   chain structure — see below), checked against a plain `Iterator`-based
   reference model (order-preserving chains) or a sorted-vec comparison
@@ -289,7 +290,7 @@ session completes.
 `map`, `filter`, `filter_map`, `enumerate`, `inspect`, `take`, `skip`, `count`,
 `collect`, `fold`, `for_each`, `any`, `all`, `find`, `find_map`, `position`, `last`,
 `nth`, `take_while`, `skip_while`, `scan`, `fuse`, `chain`, `zip`, `take_until`,
-`peekable`, `chunks`, `unzip`, `min`/`max` (+ `_by`/`_by_key`), `sum`, `product`,
+`peekable`, `chunks`, `unzip`, `min`/`max` (+ `_by`/`_by_key`),
 `concat`, `partition`, `then_buffered_unordered`, `flat_map` (sync), `flatten`,
 `flatten_buffered`, `flat_map_buffered`, `for_each_async`, `for_each_concurrent`,
 `fold_async`, `boxed`, `cycle`

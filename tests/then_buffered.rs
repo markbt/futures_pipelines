@@ -92,3 +92,10 @@ async fn ordering_and_timeliness() {
         "inner stage was not driven promptly during sequential outer stage"
     );
 }
+
+#[test]
+#[should_panic(expected = "buffer must be greater than zero")]
+fn then_buffered_zero_buffer_panics() {
+    // buffer == 0 can make no progress; reject it eagerly rather than hang.
+    let _ = iter(1i32..=3).then_buffered(0, |x| async move { x });
+}

@@ -38,13 +38,18 @@ impl<T> Stream for ReceiverStream<T> {
 /// `buffer`).
 ///
 /// Requires `Send + 'static` because the stream is moved onto a spawned
-/// task, and a Tokio runtime context to call from (panics otherwise, same
-/// as `tokio::spawn`).
+/// task, and a Tokio runtime context to call from.
+///
+/// # Panics
+///
+/// Panics if `buffer` is zero, or if called outside a Tokio runtime context
+/// (same as `tokio::spawn`).
 pub fn from_stream_tokio_spawned<S>(stream: S, buffer: usize) -> impl Pipeline<Item = S::Item>
 where
     S: Stream + Send + 'static,
     S::Item: Send + 'static,
 {
+    assert!(buffer > 0, "buffer must be greater than zero");
     let (tx, rx) = mpsc::channel(buffer);
     tokio::spawn(async move {
         let mut stream = std::pin::pin!(stream);

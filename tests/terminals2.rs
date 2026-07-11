@@ -117,32 +117,6 @@ async fn min_by_key_reverse() {
     assert_eq!(result, Some(5));
 }
 
-// --- sum / product ---
-
-#[tokio::test(start_paused = true)]
-async fn sum_integers() {
-    let result: i32 = iter(1i32..=5).sum().await;
-    assert_eq!(result, 15);
-}
-
-#[tokio::test(start_paused = true)]
-async fn sum_empty_is_zero() {
-    let result: i32 = iter([] as [i32; 0]).sum().await;
-    assert_eq!(result, 0);
-}
-
-#[tokio::test(start_paused = true)]
-async fn product_integers() {
-    let result: u64 = iter(1u64..=5).product().await;
-    assert_eq!(result, 120);
-}
-
-#[tokio::test(start_paused = true)]
-async fn product_empty_is_one() {
-    let result: u32 = iter([] as [u32; 0]).product().await;
-    assert_eq!(result, 1);
-}
-
 // --- concat ---
 
 #[tokio::test(start_paused = true)]

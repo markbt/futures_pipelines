@@ -119,3 +119,10 @@ mod stream_tests {
         );
     }
 }
+
+#[test]
+#[should_panic(expected = "buffer must be greater than zero")]
+fn then_buffered_unordered_zero_buffer_panics() {
+    // buffer == 0 can make no progress; reject it eagerly rather than hang.
+    let _ = iter(1i32..=3).then_buffered_unordered(0, |x| async move { x });
+}

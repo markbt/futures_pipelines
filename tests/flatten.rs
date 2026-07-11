@@ -162,3 +162,17 @@ async fn flat_map_buffered_timeliness() {
         "inner futures were not driven promptly during sequential outer stage"
     );
 }
+
+#[test]
+#[should_panic(expected = "buffer must be greater than zero")]
+fn flatten_buffered_zero_buffer_panics() {
+    // buffer == 0 can make no progress; reject it eagerly rather than hang.
+    let _ = iter([iter(vec![1i32, 2])]).flatten_buffered(0);
+}
+
+#[test]
+#[should_panic(expected = "buffer must be greater than zero")]
+fn flat_map_buffered_zero_buffer_panics() {
+    // buffer == 0 can make no progress; reject it eagerly rather than hang.
+    let _ = iter(1i32..=3).flat_map_buffered(0, |x| iter(vec![x]));
+}

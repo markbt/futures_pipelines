@@ -37,6 +37,7 @@ where
     P2: Pipeline,
 {
     pub(crate) fn new(outer: P, func: F, buffer: usize) -> Self {
+        assert!(buffer > 0, "buffer must be greater than zero");
         FlatMapBuffered {
             outer,
             func,
