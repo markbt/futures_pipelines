@@ -11,6 +11,7 @@ use crate::find_map::FindMap;
 use crate::flat_map::FlatMap;
 use crate::flat_map_buffered::FlatMapBuffered;
 use crate::fold::Fold;
+use crate::fold_async::FoldAsync;
 use crate::fuse::Fuse;
 use crate::inspect::Inspect;
 use crate::map::Map;
@@ -236,6 +237,42 @@ pub trait PipelineExt: Pipeline + Sized {
     /// Call a function on each item for its side effects.
     fn for_each<F: FnMut(Self::Item)>(self, mut f: F) -> impl Future<Output = ()> {
         self.fold((), move |(), item| f(item))
+    }
+
+    /// Call an async function on each item, one at a time, waiting for each
+    /// future to resolve before starting the next.
+    ///
+    /// Equivalent to `.then(f).drain()`.
+    fn for_each_async<F, Fut>(self, f: F) -> impl Future<Output = ()>
+    where
+        F: FnMut(Self::Item) -> Fut,
+        Fut: Future<Output = ()>,
+    {
+        self.then(f).drain()
+    }
+
+    /// Call an async function on each item, running up to `buffer` of them
+    /// concurrently.
+    ///
+    /// Equivalent to `.then_buffered_unordered(buffer, f).drain()`.
+    fn for_each_concurrent<F, Fut>(self, buffer: usize, f: F) -> impl Future<Output = ()>
+    where
+        F: FnMut(Self::Item) -> Fut,
+        Fut: Future<Output = ()>,
+    {
+        self.then_buffered_unordered(buffer, f).drain()
+    }
+
+    /// Reduce all items into a single value using an async accumulator
+    /// function, one item at a time.
+    ///
+    /// See [`FoldAsync`].
+    fn fold_async<B, F, Fut>(self, init: B, func: F) -> FoldAsync<Self, B, F, Fut>
+    where
+        F: FnMut(B, Self::Item) -> Fut,
+        Fut: Future<Output = B>,
+    {
+        FoldAsync::new(self, init, func)
     }
 
     /// Return `true` if any item satisfies the predicate; short-circuits on
