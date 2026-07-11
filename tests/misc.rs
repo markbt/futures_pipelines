@@ -1,5 +1,6 @@
 use futures_pipelines::{iter, Pipeline, PipelineExt};
 use std::pin::Pin;
+use std::rc::Rc;
 use tokio::time::Duration;
 
 // --- boxed ---
@@ -28,6 +29,26 @@ fn make_pipeline(double: bool) -> Pin<Box<dyn Pipeline<Item = i32>>> {
 async fn boxed_allows_runtime_branching_between_chains() {
     assert_eq!(make_pipeline(true).collect().await, vec![2, 4, 6]);
     assert_eq!(make_pipeline(false).collect().await, vec![1, 3]);
+}
+
+// --- boxed_local ---
+
+// Rc is not Send, so this pipeline could never be `.boxed()` — only
+// `.boxed_local()` accepts it.
+#[tokio::test(start_paused = true)]
+async fn boxed_local_supports_non_send_pipelines() {
+    let result = iter([1, 2, 3]).map(Rc::new).boxed_local().collect().await;
+    assert_eq!(result, vec![Rc::new(1), Rc::new(2), Rc::new(3)]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn boxed_local_empty_source() {
+    let result = iter([] as [i32; 0])
+        .map(Rc::new)
+        .boxed_local()
+        .collect()
+        .await;
+    assert_eq!(result, Vec::<Rc<i32>>::new());
 }
 
 // --- cycle ---

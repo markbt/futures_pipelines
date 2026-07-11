@@ -44,12 +44,27 @@ pub trait PipelineExt: Pipeline + Sized {
         Drain::new(self)
     }
 
-    /// Erase the concrete pipeline type behind a heap allocation.
+    /// Erase the concrete pipeline type behind a heap allocation, requiring
+    /// the result to be [`Send`] so it can cross threads (e.g. be moved into
+    /// a spawned task on a multi-threaded runtime).
+    ///
+    /// Use [`boxed_local`](Self::boxed_local) if the pipeline is not `Send`
+    /// (e.g. it holds an `Rc`) and will only ever run on one thread.
+    fn boxed<'a>(self) -> Pin<Box<dyn Pipeline<Item = Self::Item> + Send + 'a>>
+    where
+        Self: Sized + Send + 'a,
+    {
+        Box::pin(self)
+    }
+
+    /// Erase the concrete pipeline type behind a heap allocation, without
+    /// requiring [`Send`].
     ///
     /// Useful when a function needs to return different pipeline chains
     /// depending on a runtime condition, or to avoid deeply nested generic
-    /// types in a struct field.
-    fn boxed<'a>(self) -> Pin<Box<dyn Pipeline<Item = Self::Item> + 'a>>
+    /// types in a struct field. Use [`boxed`](Self::boxed) instead if the
+    /// result needs to cross threads.
+    fn boxed_local<'a>(self) -> Pin<Box<dyn Pipeline<Item = Self::Item> + 'a>>
     where
         Self: Sized + 'a,
     {
