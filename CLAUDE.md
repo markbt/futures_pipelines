@@ -185,6 +185,53 @@ The invariant `lower <= actual <= upper` is checked for every combinator in the
 table by `tests/conformance.rs` (`assert_size_hint`); exact-value cases live in
 `tests/size_hint.rs`.
 
+## Implementing a fallible combinator (`TryPipeline`)
+
+A pipeline whose `Item` is `Result<T, E>` is a `TryPipeline` (`src/try_pipeline.rs`) —
+a subtrait blanket-impl'd for every such `Pipeline`, re-exposing `Ok`/`Error`,
+exactly like `futures::TryStream`. The `try_*` combinators live on
+`TryPipelineExt` (`src/try_ext.rs`). Key facts to keep in mind:
+
+- **An error is just an item.** The `poll`/`next` protocol and the subexecutor
+  invariant are unchanged; there is no separate error channel. Do **not** add
+  error handling to `poll` — an `Err` rides `next()` like any other item.
+- **Adaptors are error-transparent; terminals short-circuit.** This is the
+  TryStream convention. `map_ok`/`and_then`/`try_filter`/`try_flatten`/… pass
+  `Err` through, keep going, and never cancel sibling in-flight futures. Only
+  `try_fold`/`try_collect`/`try_for_each`/`try_for_each_concurrent` stop at the
+  first `Err` (see `TryFold`: it early-`return`s `Ready(Err)` like `Any`, on
+  either a stream `Err` or an accumulator `Err`).
+- **Buffered `and_then` must keep `Err` in source position.** In
+  `AndThenBuffered`/`AndThenBufferedUnordered`, route a passed-through `Err`
+  into the same `FuturesOrdered`/`FuturesUnordered` as a
+  `std::future::ready(Err(e))`, typed via `futures_util::future::Either<Fut,
+  Ready<..>>` — do **not** push it straight onto the `next` queue, or it jumps
+  ahead of `Ok` results still computing. The *sequential* `AndThen` has only one
+  slot, so it may buffer `Err` directly.
+- **Most try-adaptors mirror an existing template** with `Ok`/`Err` matching:
+  simple ones (`MapOk`, `TryFilter`) follow `Map`/`Filter`; async ones
+  (`AndThen`, `AndThenBuffered`) follow `Then`/`ThenBuffered`. `try_for_each`/
+  `try_collect` are `impl Future` wrappers over `TryFold`;
+  `try_for_each_concurrent` composes `and_then_buffered_unordered` with
+  `try_for_each`.
+- **`size_hint`.** Transparent count-preserving adaptors (`map_ok`, `and_then`,
+  …) delegate exactly like their infallible analogs — the tentative "lower
+  collapses to 0" note does *not* apply, because every input still yields one
+  output. Only `try_filter`/`try_filter_map` drop the lower bound.
+- **The bridges are free.** `into_stream()` on a `TryPipeline` already *is* a
+  `futures::TryStream`; `from_stream()` of a `Stream<Item = Result<..>>` already
+  *is* a `TryPipeline`. No new bridge code — just tests
+  (`tests/kitchen_sink.rs`).
+- **Deferred:** async `try_filter`/`try_filter_map` (the crate has no async
+  filter primitive yet; add under the `_async` suffix convention when needed).
+
+Testing: per-combinator `tests/try_*.rs` follow the same four categories, plus
+**error transparency** (an `Err` mid-stream is passed through and later items
+still arrive) and **short-circuit** (terminals stop at the first `Err`; assert
+later items are *not* processed). `tests/conformance.rs` drives the transparent
+adaptors over interleaved `Ok`/`Err` sources (`Result<T,E>: Ord+Clone+Debug`, so
+the harness works unchanged).
+
 ## Testing conventions
 
 All tests use `#[tokio::test(start_paused = true)]`. Tokio's paused-time mode
@@ -359,6 +406,16 @@ does *not* fix staleness baked inside the wrapped stream chain itself
 stream is just another prompt consumer, and prompt consumption was never
 what was missing in that case). Don't conflate the two — see
 `tests/tokio_spawned.rs` for both correctly-scoped demonstrations.
+
+**Done**: the **`TryPipeline`/`TryPipelineExt`** layer (analogous to
+`futures::TryStream`) — `map_ok`, `map_err`, `err_into`, `inspect_ok`,
+`inspect_err`, `try_filter`, `try_filter_map`, `and_then`, `or_else`,
+`and_then_buffered`, `and_then_buffered_unordered`, `try_flatten`, `try_next`,
+and the terminals `try_fold`, `try_fold_async`, `try_for_each`,
+`try_for_each_concurrent`, `try_collect`. Adaptors are error-transparent,
+terminals short-circuit; the `Stream`/`TryStream` bridges are inherited for
+free. See the "Implementing a fallible combinator" section above. Deferred:
+async `try_filter`/`try_filter_map`.
 
 **Dropped**: `_async_std_spawned` counterparts. `async_std::task::spawn`
 runs on async-std's own global thread pool, entirely independent of

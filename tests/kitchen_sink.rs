@@ -8,7 +8,7 @@
 mod common;
 
 use futures::StreamExt as _;
-use futures_pipelines::{from_stream, iter, Pipeline, PipelineExt};
+use futures_pipelines::{from_stream, iter, Pipeline, PipelineExt, TryPipelineExt};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -125,6 +125,79 @@ async fn deep_subexecutor_stack_stays_timely_behind_slow_terminal() {
         Duration::ZERO,
         "latency leaked somewhere in the subexecutor stack"
     );
+}
+
+// --- (b2) fallible (try) subexecutor stack ---
+
+// The try adaptors are error-transparent, so an Err must ride through two
+// buffered stages and a slow sequential terminal while the Ok siblings stay
+// perfectly on time — the subexecutor timeliness invariant holding
+// transitively across a *fallible* chain, plus error transparency across it.
+#[tokio::test(start_paused = true)]
+async fn try_subexecutor_chain_stays_timely_and_transparent() {
+    let max_late: Arc<Mutex<Duration>> = Arc::new(Mutex::new(Duration::ZERO));
+    let ml = Arc::clone(&max_late);
+
+    // buffer >= item count so all launch on the first poll.
+    let src: Vec<Result<u64, &str>> = vec![Ok(1), Ok(2), Err("boom"), Ok(4)];
+    let result: Vec<Result<u64, &str>> = common::collect_bounded(
+        iter(src)
+            .map_ok(|x| x) // sync transparent stage
+            .and_then_buffered(4, |x| async move {
+                let t0 = Instant::now();
+                let dur = Duration::from_millis(20 * x);
+                tokio::time::sleep(dur).await;
+                Ok::<_, &str>((x, t0.elapsed().saturating_sub(dur)))
+            })
+            .and_then_buffered_unordered(4, |(x, late)| async move {
+                tokio::time::sleep(Duration::from_millis(1)).await;
+                Ok::<_, &str>((x, late))
+            })
+            .then(move |item| {
+                let ml = Arc::clone(&ml);
+                async move {
+                    // Slow sequential terminal that leaves results buffered.
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                    if let Ok((_, late)) = &item {
+                        let mut m = ml.lock().unwrap();
+                        *m = (*m).max(*late);
+                    }
+                    item.map(|(x, _)| x)
+                }
+            }),
+        2000,
+    )
+    .await;
+
+    // The unordered stage means Ok order is not guaranteed; compare as a set.
+    let mut got = result;
+    got.sort();
+    assert_eq!(got, vec![Ok(1), Ok(2), Ok(4), Err("boom")]);
+    assert_eq!(
+        *max_late.lock().unwrap(),
+        Duration::ZERO,
+        "latency leaked through the fallible subexecutor stack"
+    );
+}
+
+// The Stream/TryStream bridges are free: a TryPipeline's into_stream() *is* a
+// futures TryStream, and from_stream() of a TryStream *is* a TryPipeline, with
+// no bridge code specific to Result. Round-trips through both, using a
+// futures::TryStreamExt method in the middle and our own on each side.
+#[tokio::test(start_paused = true)]
+async fn try_pipeline_bridges_to_and_from_try_stream_for_free() {
+    use futures::TryStreamExt as _;
+
+    let src: Vec<Result<i32, &str>> = vec![Ok(1), Ok(2), Err("e"), Ok(4)];
+
+    // Our map_ok, then into_stream() — the result is a genuine futures TryStream,
+    // so futures' own map_ok applies to it.
+    let try_stream = iter(src).map_ok(|x| x * 10).into_stream().map_ok(|x| x + 1);
+
+    // from_stream() turns it back into a TryPipeline; our map_ok applies again.
+    let result: Vec<Result<i32, &str>> = from_stream(try_stream).map_ok(|x| x * 2).collect().await;
+
+    assert_eq!(result, vec![Ok(22), Ok(42), Err("e"), Ok(82)]);
 }
 
 // --- (c) stream-bridge round trip ---

@@ -5,7 +5,7 @@
 // trait object field), this fails to compile here instead of only
 // surfacing the first time someone tries to spawn a chain onto a
 // multi-threaded runtime.
-use futures_pipelines::{iter, PipelineExt};
+use futures_pipelines::{iter, PipelineExt, TryPipelineExt};
 
 fn assert_send<T: Send>(_: &T) {}
 
@@ -23,5 +23,25 @@ fn representative_combinator_chain_is_send() {
         .then(|x| async move { x })
         .then_buffered(4, |x| async move { x })
         .zip(iter(4..=6));
+    assert_send(&p);
+}
+
+#[test]
+fn representative_try_chain_is_send() {
+    let p = iter(vec![Ok::<i32, String>(1), Err("x".to_string())])
+        .map_ok(|x| x * 2)
+        .map_err(|e| e)
+        .try_filter(|x| *x > 0)
+        .and_then(|x| async move { Ok::<i32, String>(x + 1) })
+        .and_then_buffered(4, |x| async move { Ok::<i32, String>(x) })
+        .and_then_buffered_unordered(4, |x| async move { Ok::<i32, String>(x) });
+    assert_send(&p);
+}
+
+#[test]
+fn boxed_try_chain_is_send() {
+    let p = iter(vec![Ok::<i32, String>(1)])
+        .and_then(|x| async move { Ok::<i32, String>(x * 2) })
+        .boxed();
     assert_send(&p);
 }

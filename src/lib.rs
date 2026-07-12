@@ -46,6 +46,18 @@
 //!     .await;
 //! # }
 //! ```
+//!
+//! ## Fallible pipelines
+//!
+//! A pipeline whose item is a `Result<T, E>` is a [`TryPipeline`], and
+//! [`TryPipelineExt`] adds the `try_*` combinators — the analogue of
+//! [`futures::TryStreamExt`](futures_util::TryStreamExt). Because an error is
+//! just an ordinary `Err` item on the `next()` channel, the `poll`/`next`
+//! protocol is unchanged: the *adaptors* (`map_ok`, `and_then`, …) are
+//! **error-transparent** (they pass `Err` through and never cancel sibling
+//! in-flight futures), and only the *terminals* (`try_fold`, `try_collect`,
+//! `try_for_each`, …) short-circuit on the first `Err`. Import
+//! [`TryPipelineExt`] alongside [`PipelineExt`]; the method names don't collide.
 
 use std::pin::Pin;
 use std::task::Context;

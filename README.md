@@ -88,8 +88,33 @@ implemented and tested (`cargo test --all-features`).
   `left_pipeline`/`right_pipeline` (via `Either`), `cycle`.
 - **`futures::Stream` bridges:** `into_stream`/`from_stream` and their
   `_tokio_spawned` variants (the latter behind the `tokio` feature).
+- **Fallible (`TryPipeline`):** `map_ok`, `map_err`, `err_into`, `inspect_ok`,
+  `inspect_err`, `try_filter`, `try_filter_map`, `and_then`, `or_else`,
+  `and_then_buffered`, `and_then_buffered_unordered`, `try_flatten`, `try_next`;
+  terminals `try_fold`, `try_fold_async`, `try_for_each`,
+  `try_for_each_concurrent`, `try_collect`.
 
 Combinators taking a concurrency `buffer` panic if it is `0`.
+
+## Fallible pipelines
+
+A pipeline whose item is a `Result<T, E>` is a `TryPipeline`, and
+`TryPipelineExt` adds the `try_*` combinators — the analogue of
+`futures::TryStreamExt`. In this design an error is just an ordinary `Err` item
+travelling the `next()` channel, so the `poll`/`next` split needs no changes:
+
+- **Adaptors are error-transparent.** `map_ok`, `and_then`, `try_filter`, etc.
+  pass `Err` items through unchanged, keep processing later items, and never
+  cancel sibling in-flight futures. An `and_then_buffered` whose Nth future
+  errors still delivers the others.
+- **Terminals short-circuit.** `try_fold`, `try_collect`, `try_for_each`, and
+  `try_for_each_concurrent` stop at the first `Err` and return it, dropping the
+  rest.
+
+The `Stream`/`TryStream` bridges come for free: a `TryPipeline`'s
+`into_stream()` already *is* a `futures::TryStream`, and `from_stream()` of a
+`Stream<Item = Result<T, E>>` already *is* a `TryPipeline` — no fallible-specific
+bridge code.
 
 ## License
 

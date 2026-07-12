@@ -11,7 +11,7 @@
 
 mod common;
 
-use futures_pipelines::{iter, PipelineExt};
+use futures_pipelines::{iter, PipelineExt, TryPipelineExt};
 use quickcheck::{Arbitrary, Gen, QuickCheck, TestResult};
 
 /// A `Vec<i32>` clamped to a small max length, so per-case cost (each case
@@ -241,4 +241,67 @@ fn empty_and_near_empty_inputs() {
     QuickCheck::new()
         .tests(30)
         .quickcheck(prop_empty_and_near_empty_inputs as fn(TinyVec, i32) -> TestResult);
+}
+
+// Map each input to a Result so the try-chains below see interleaved Ok/Err.
+fn to_result(x: i32) -> Result<i32, i32> {
+    if x % 2 == 0 {
+        Ok(x)
+    } else {
+        Err(x)
+    }
+}
+
+// 6. Transparent try-adaptor chain vs a Result-mapping reference: every input
+// (Ok or Err) yields exactly one output in order, with the transform applied
+// only to Ok values.
+fn prop_try_adaptor_chain_matches_reference(input: SmallVec) -> TestResult {
+    let SmallVec(data) = input;
+    let results: Vec<Result<i32, i32>> = data.iter().map(|x| to_result(*x)).collect();
+
+    let reference: Vec<Result<i32, i32>> = results
+        .iter()
+        .map(|r| r.map(|x| x.wrapping_mul(2).wrapping_add(1)))
+        .collect();
+
+    let results_for_pipeline = results.clone();
+    let pipeline_result: Vec<Result<i32, i32>> = common::run_paused(async move {
+        common::collect(
+            iter(results_for_pipeline)
+                .map_ok(|x| x.wrapping_mul(2))
+                .and_then(|x| async move { Ok::<i32, i32>(x.wrapping_add(1)) }),
+        )
+        .await
+    });
+
+    TestResult::from_bool(pipeline_result == reference)
+}
+
+#[test]
+fn try_adaptor_chain_matches_reference() {
+    QuickCheck::new()
+        .tests(30)
+        .quickcheck(prop_try_adaptor_chain_matches_reference as fn(SmallVec) -> TestResult);
+}
+
+// 7. Short-circuiting terminal (try_collect) vs `Result`'s own FromIterator,
+// which stops at the first Err — exactly try_collect's contract.
+fn prop_try_collect_matches_result_from_iterator(input: SmallVec) -> TestResult {
+    let SmallVec(data) = input;
+    let results: Vec<Result<i32, i32>> = data.iter().map(|x| to_result(*x)).collect();
+
+    let reference: Result<Vec<i32>, i32> = results.iter().cloned().collect();
+
+    let results_for_pipeline = results.clone();
+    let pipeline_result: Result<Vec<i32>, i32> =
+        common::run_paused(async move { iter(results_for_pipeline).try_collect().await });
+
+    TestResult::from_bool(pipeline_result == reference)
+}
+
+#[test]
+fn try_collect_matches_result_from_iterator() {
+    QuickCheck::new()
+        .tests(30)
+        .quickcheck(prop_try_collect_matches_result_from_iterator as fn(SmallVec) -> TestResult);
 }
