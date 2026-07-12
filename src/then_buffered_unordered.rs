@@ -37,6 +37,17 @@ where
     pub(crate) buffer: usize,
 }
 
+/// The pipeline type returned by
+/// [`PipelineExt::buffered_unordered`](crate::ext::PipelineExt::buffered_unordered):
+/// a [`ThenBufferedUnordered`] whose mapping function is the identity, so a
+/// pipeline whose items are [`Future`]s drives up to `buffer` of them
+/// concurrently, yielding outputs in completion order.
+pub type BufferedUnordered<P> = ThenBufferedUnordered<
+    P,
+    fn(<P as Pipeline>::Item) -> <P as Pipeline>::Item,
+    <P as Pipeline>::Item,
+>;
+
 impl<P, F, Fut> Pipeline for ThenBufferedUnordered<P, F, Fut>
 where
     P: Pipeline,

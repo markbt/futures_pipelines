@@ -316,6 +316,20 @@ async fn conformance() {
         Order::Sorted,
     )
     .await;
+    assert_conforms(
+        "buffered(2)",
+        || iter((1..=5).map(|x| async move { x * 2 })).buffered(2),
+        vec![2, 4, 6, 8, 10],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "buffered_unordered(3)",
+        || iter((1..=5).map(|x| async move { x * 2 })).buffered_unordered(3),
+        vec![2, 4, 6, 8, 10],
+        Order::Sorted,
+    )
+    .await;
 
     // --- fallible (try) adaptors: driven over `Result` items, including
     //     sources that interleave Ok/Err, to prove error-transparent adaptors

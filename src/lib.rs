@@ -164,8 +164,8 @@ pub use take::Take;
 pub use take_until::TakeUntil;
 pub use take_while::TakeWhile;
 pub use then::Then;
-pub use then_buffered::ThenBuffered;
-pub use then_buffered_unordered::ThenBufferedUnordered;
+pub use then_buffered::{Buffered, ThenBuffered};
+pub use then_buffered_unordered::{BufferedUnordered, ThenBufferedUnordered};
 #[cfg(feature = "tokio")]
 pub use tokio_spawned::from_stream_tokio_spawned;
 pub use try_ext::TryPipelineExt;

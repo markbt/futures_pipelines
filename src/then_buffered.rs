@@ -36,6 +36,14 @@ where
     pub(crate) buffer: usize,
 }
 
+/// The pipeline type returned by
+/// [`PipelineExt::buffered`](crate::ext::PipelineExt::buffered): a
+/// [`ThenBuffered`] whose mapping function is the identity, so a pipeline whose
+/// items are [`Future`]s drives up to `buffer` of them concurrently, in source
+/// order.
+pub type Buffered<P> =
+    ThenBuffered<P, fn(<P as Pipeline>::Item) -> <P as Pipeline>::Item, <P as Pipeline>::Item>;
+
 impl<P, F, Fut> Pipeline for ThenBuffered<P, F, Fut>
 where
     P: Pipeline,

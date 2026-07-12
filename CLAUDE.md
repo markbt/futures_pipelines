@@ -426,6 +426,14 @@ what was missing in that case). Don't conflate the two — see
 `Stream`/`TryStream` bridges are inherited for free. See the "Implementing a
 fallible combinator" section above.
 
+**Done**: `buffered`/`buffered_unordered` — the standalone
+buffered-concurrency adaptors for a `Pipeline` whose items are already
+`Future`s (the analogue of `futures::StreamExt::buffered`). Implemented as
+`Buffered<P>`/`BufferedUnordered<P>` **type aliases** over
+`ThenBuffered`/`ThenBufferedUnordered` with an identity `fn(Item) -> Item`
+(the `Flatten<P>` pattern) — zero new poll logic; the ext methods delegate to
+`then_buffered(_unordered)`.
+
 **Dropped**: `_async_std_spawned` counterparts. `async_std::task::spawn`
 runs on async-std's own global thread pool, entirely independent of
 whatever Tokio runtime the caller is in — so (a) whatever gets wrapped

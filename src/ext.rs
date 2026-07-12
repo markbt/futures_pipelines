@@ -27,8 +27,8 @@ use crate::take::Take;
 use crate::take_until::TakeUntil;
 use crate::take_while::TakeWhile;
 use crate::then::Then;
-use crate::then_buffered::ThenBuffered;
-use crate::then_buffered_unordered::ThenBufferedUnordered;
+use crate::then_buffered::{Buffered, ThenBuffered};
+use crate::then_buffered_unordered::{BufferedUnordered, ThenBufferedUnordered};
 use crate::zip::Zip;
 use crate::Pipeline;
 use either::Either;
@@ -246,6 +246,49 @@ pub trait PipelineExt: Pipeline + Sized {
             next: Default::default(),
             buffer,
         }
+    }
+
+    /// Drive up to `buffer` of this pipeline's [`Future`] items concurrently,
+    /// yielding their outputs in source order.
+    ///
+    /// The items must themselves be futures. This is the standalone
+    /// buffered-concurrency combinator (the analogue of
+    /// [`futures::StreamExt::buffered`](futures_util::StreamExt::buffered)); use
+    /// [`then_buffered`](Self::then_buffered) to map items to futures and buffer
+    /// in one step.
+    ///
+    /// See [`Buffered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
+    fn buffered(self, buffer: usize) -> Buffered<Self>
+    where
+        Self::Item: Future,
+    {
+        self.then_buffered(
+            buffer,
+            core::convert::identity as fn(Self::Item) -> Self::Item,
+        )
+    }
+
+    /// Drive up to `buffer` of this pipeline's [`Future`] items concurrently,
+    /// yielding their outputs in completion order.
+    ///
+    /// Like [`buffered`](Self::buffered), but faster futures may overtake slower
+    /// ones. See [`BufferedUnordered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
+    fn buffered_unordered(self, buffer: usize) -> BufferedUnordered<Self>
+    where
+        Self::Item: Future,
+    {
+        self.then_buffered_unordered(
+            buffer,
+            core::convert::identity as fn(Self::Item) -> Self::Item,
+        )
     }
 
     /// Flatten a pipeline of pipelines sequentially (one active inner pipeline
