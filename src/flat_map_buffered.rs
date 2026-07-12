@@ -1,3 +1,4 @@
+use crate::subexecutor::settle;
 use crate::Pipeline;
 use pin_project::pin_project;
 use std::collections::VecDeque;
@@ -105,11 +106,13 @@ where
         // `ready` for a while without draining them, and an unconditional
         // wake_by_ref here would busy-loop forever waiting for that drain,
         // starving paused-time tests of any clock advancement.
-        if !this.inners.is_empty() || !this.ready.is_empty() {
-            return Poll::Pending;
-        }
-        // Nothing buffered; propagate outer's completion state.
-        outer_poll
+        //
+        // Stay Pending while any inner pipeline is active or items are
+        // buffered; only propagate outer's completion once both are empty.
+        settle(
+            !this.inners.is_empty() || !this.ready.is_empty(),
+            outer_poll,
+        )
     }
 
     fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<P2::Item> {

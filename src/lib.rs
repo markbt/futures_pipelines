@@ -80,6 +80,7 @@ pub mod position;
 pub mod scan;
 pub mod skip;
 pub mod skip_while;
+mod subexecutor;
 pub mod take;
 pub mod take_until;
 pub mod take_while;

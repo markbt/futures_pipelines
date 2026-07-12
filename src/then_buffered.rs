@@ -1,3 +1,4 @@
+use crate::subexecutor::settle;
 use crate::Pipeline;
 use futures::Stream;
 use pin_project::pin_project;
@@ -58,11 +59,7 @@ where
         while let Poll::Ready(Some(next)) = this.curr.as_mut().poll_next(cx) {
             this.next.push_back(next);
         }
-        if this.next.len() > 0 || this.curr.len() > 0 {
-            return Poll::Pending;
-        } else {
-            return inner_poll;
-        }
+        settle(!this.next.is_empty() || !this.curr.is_empty(), inner_poll)
     }
 
     fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<Self::Item> {
