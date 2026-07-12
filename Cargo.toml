@@ -4,6 +4,14 @@ version = "0.1.0"
 edition = "2021"
 # Floor is Option::inspect (stabilized 1.76), used in src/inspect.rs.
 rust-version = "1.76"
+license = "MIT OR Apache-2.0"
+description = "A Stream-like async pipeline whose buffered combinators keep making progress while a downstream stage is busy, solving the subexecutor problem."
+readme = "README.md"
+keywords = ["async", "futures", "stream", "pipeline", "combinators"]
+categories = ["asynchronous", "concurrency"]
+repository = "https://github.com/markbt/futures_pipelines"
+homepage = "https://github.com/markbt/futures_pipelines"
+include = ["src/**/*", "LICENSE-*", "README.md"]
 
 [dependencies]
 pin-project = "1"
