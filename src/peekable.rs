@@ -62,4 +62,13 @@ impl<P: Pipeline> Pipeline for Peekable<P> {
         }
         this.inner.next(cx)
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let extra = self.buf.is_some() as usize;
+        let (lo, hi) = self.inner.size_hint();
+        (
+            lo.saturating_add(extra),
+            hi.map(|h| h.saturating_add(extra)),
+        )
+    }
 }

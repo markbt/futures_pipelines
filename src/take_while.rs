@@ -52,4 +52,13 @@ impl<P: Pipeline, F: FnMut(&P::Item) -> bool> Pipeline for TakeWhile<P, F> {
             None
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        if self.done {
+            (0, Some(0))
+        } else {
+            // May stop at any item, so the lower bound collapses to 0.
+            (0, self.inner.size_hint().1)
+        }
+    }
 }

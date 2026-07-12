@@ -78,4 +78,11 @@ where
             *this.iter = Some((this.func)(source).into_iter());
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        // Each source item expands to an unknown number of items; only the
+        // currently-active inner iterator provides a lower bound.
+        let lo = self.iter.as_ref().map_or(0, |it| it.size_hint().0);
+        (lo, None)
+    }
 }

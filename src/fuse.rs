@@ -43,4 +43,12 @@ impl<P: Pipeline> Pipeline for Fuse<P> {
         }
         this.inner.next(cx)
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        if self.done {
+            (0, Some(0))
+        } else {
+            self.inner.size_hint()
+        }
+    }
 }

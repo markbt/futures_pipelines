@@ -43,4 +43,15 @@ impl<P: Pipeline, F: FnMut(&P::Item) -> bool> Pipeline for SkipWhile<P, F> {
             return Some(item);
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let (lo, hi) = self.inner.size_hint();
+        if self.skipping {
+            // An unknown prefix may still be skipped.
+            (0, hi)
+        } else {
+            // Done skipping; every remaining item passes through.
+            (lo, hi)
+        }
+    }
 }

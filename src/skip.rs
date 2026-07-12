@@ -43,4 +43,12 @@ impl<P: Pipeline> Pipeline for Skip<P> {
             }
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let (lo, hi) = self.inner.size_hint();
+        (
+            lo.saturating_sub(self.remaining),
+            hi.map(|h| h.saturating_sub(self.remaining)),
+        )
+    }
 }

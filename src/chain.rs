@@ -65,4 +65,19 @@ where
             this.second.next(cx)
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let (a_lo, a_hi) = if self.first_done {
+            (0, Some(0))
+        } else {
+            self.first.size_hint()
+        };
+        let (b_lo, b_hi) = self.second.size_hint();
+        let lo = a_lo.saturating_add(b_lo);
+        let hi = match (a_hi, b_hi) {
+            (Some(a), Some(b)) => a.checked_add(b),
+            _ => None,
+        };
+        (lo, hi)
+    }
 }

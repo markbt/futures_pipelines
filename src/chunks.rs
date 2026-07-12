@@ -78,4 +78,19 @@ impl<P: Pipeline> Pipeline for Chunks<P> {
             None
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let (lo, hi) = self.inner.size_hint();
+        let buffered = self.buf.len();
+        let size = self.size;
+        // Lower bound: only complete chunks are guaranteed, since the final
+        // partial chunk is emitted only once the source is exhausted.
+        let lo = lo.saturating_add(buffered) / size;
+        // Upper bound: every item ends up in some chunk, so round up.
+        let hi = hi.map(|h| {
+            let total = h.saturating_add(buffered);
+            total / size + (total % size != 0) as usize
+        });
+        (lo, hi)
+    }
 }

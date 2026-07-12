@@ -50,4 +50,11 @@ impl<P: Pipeline> Pipeline for Take<P> {
         }
         Some(item)
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let (lo, hi) = self.inner.size_hint();
+        let lo = lo.min(self.remaining);
+        let hi = Some(hi.map_or(self.remaining, |h| h.min(self.remaining)));
+        (lo, hi)
+    }
 }

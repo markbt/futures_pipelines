@@ -42,4 +42,11 @@ impl<I: Iterator> Pipeline for Iter<I> {
         }
         None
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        match &self.0 {
+            Some(iter) => iter.size_hint(),
+            None => (0, Some(0)),
+        }
+    }
 }

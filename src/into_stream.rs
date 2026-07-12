@@ -38,4 +38,8 @@ impl<P: Pipeline> Stream for IntoStream<P> {
             Poll::Pending => Poll::Pending,
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.inner.size_hint()
+    }
 }

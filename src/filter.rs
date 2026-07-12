@@ -44,4 +44,9 @@ where
             }
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        // Any item may be filtered out, so the lower bound collapses to 0.
+        (0, self.inner.size_hint().1)
+    }
 }

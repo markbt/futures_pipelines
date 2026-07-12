@@ -35,4 +35,8 @@ where
         let this = self.project();
         this.inner.next(cx).inspect(|item| (this.func)(item))
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.inner.size_hint()
+    }
 }

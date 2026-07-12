@@ -53,4 +53,13 @@ impl<P: Pipeline, Fut: Future> Pipeline for TakeUntil<P, Fut> {
         }
         this.inner.next(cx)
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        if self.done {
+            (0, Some(0))
+        } else {
+            // The signal may fire at any time, so the lower bound is 0.
+            (0, self.inner.size_hint().1)
+        }
+    }
 }

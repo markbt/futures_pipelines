@@ -47,4 +47,9 @@ where
             }
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        // Any item may map to None, so the lower bound collapses to 0.
+        (0, self.inner.size_hint().1)
+    }
 }

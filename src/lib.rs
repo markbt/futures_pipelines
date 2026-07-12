@@ -172,6 +172,20 @@ pub trait Pipeline {
     /// Implementations must call `cx.waker().wake_by_ref()` when returning
     /// `Some`, so that the caller is re-polled to collect subsequent items.
     fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<Self::Item>;
+
+    /// An estimate of the number of items the pipeline will still yield.
+    ///
+    /// Returns `(lower, Some(upper))`, or `(lower, None)` when there is no known
+    /// upper bound. The count includes items already buffered inside the
+    /// pipeline but not yet delivered by [`next`](Pipeline::next).
+    ///
+    /// As with [`Iterator::size_hint`], this is a best-effort hint for
+    /// optimization (e.g. pre-allocating a collection); it must never be relied
+    /// on for correctness. The default returns `(0, None)`, which is correct for
+    /// any pipeline.
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (0, None)
+    }
 }
 
 /// Lets a boxed, type-erased pipeline (e.g. `dyn Pipeline<Item = T>`) be used
@@ -185,5 +199,9 @@ impl<P: Pipeline + ?Sized> Pipeline for Pin<Box<P>> {
 
     fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<Self::Item> {
         self.get_mut().as_mut().next(cx)
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (**self).size_hint()
     }
 }

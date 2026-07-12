@@ -98,4 +98,23 @@ where
             }
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        // A buffered item on a side counts as one more available item there.
+        let add = |(lo, hi): (usize, Option<usize>), buffered: bool| {
+            let extra = buffered as usize;
+            (lo + extra, hi.map(|h| h + extra))
+        };
+        let (a_lo, a_hi) = add(self.first.size_hint(), self.buf_first.is_some());
+        let (b_lo, b_hi) = add(self.second.size_hint(), self.buf_second.is_some());
+        // Zip yields min(a, b) pairs.
+        let lo = a_lo.min(b_lo);
+        let hi = match (a_hi, b_hi) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (Some(a), None) => Some(a),
+            (None, Some(b)) => Some(b),
+            (None, None) => None,
+        };
+        (lo, hi)
+    }
 }

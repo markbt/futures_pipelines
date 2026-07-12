@@ -381,7 +381,8 @@ pub trait PipelineExt: Pipeline + Sized {
 
     /// Collect all items into a [`Vec`].
     fn collect(self) -> impl Future<Output = Vec<Self::Item>> {
-        self.fold(Vec::new(), |mut v, item| {
+        let cap = self.size_hint().0;
+        self.fold(Vec::with_capacity(cap), |mut v, item| {
             v.push(item);
             v
         })
@@ -507,11 +508,17 @@ pub trait PipelineExt: Pipeline + Sized {
     where
         Self: Pipeline<Item = (A, B)>,
     {
-        self.fold((Vec::new(), Vec::new()), |(mut va, mut vb), (a, b)| {
-            va.push(a);
-            vb.push(b);
-            (va, vb)
-        })
+        // Both output vecs receive one item per pair, so the lower bound sizes
+        // them exactly.
+        let cap = self.size_hint().0;
+        self.fold(
+            (Vec::with_capacity(cap), Vec::with_capacity(cap)),
+            |(mut va, mut vb), (a, b)| {
+                va.push(a);
+                vb.push(b);
+                (va, vb)
+            },
+        )
     }
 
     /// Return the minimum item, or `None` if empty.

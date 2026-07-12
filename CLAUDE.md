@@ -164,6 +164,27 @@ the task perpetually runnable, which starves `start_paused = true` tests of
 any clock advancement (looks like a hang, but is actually a tight busy-loop).
 `ThenBuffered::poll()` never calls `wake_by_ref()`; follow that pattern.
 
+### Providing `size_hint`
+
+`Pipeline` has a defaulted `size_hint(&self) -> (usize, Option<usize>)` with the
+same contract as `Iterator`/`Stream`: a `(lower, upper)` estimate of the items
+`next()` will *still* yield, **including** items already buffered inside the
+combinator but not yet delivered. The default `(0, None)` is always correct, so
+overriding is optional and never affects correctness — only optimizations like
+`collect`/`unzip`'s pre-allocation.
+
+- It takes `&self`, so read fields directly (no pin projection needed).
+- Pass-through combinators delegate: `self.inner.size_hint()`.
+- Filter-like combinators drop the lower bound: `(0, self.inner.size_hint().1)`.
+- Buffering combinators add their in-flight + ready counts to *both* bounds
+  (see `ThenBuffered`) — those items are still pending delivery.
+- Mirror the standard library's arithmetic for `take`/`skip`/`chain`/`zip`/
+  `chunks`/`cycle` rather than reinventing it.
+
+The invariant `lower <= actual <= upper` is checked for every combinator in the
+table by `tests/conformance.rs` (`assert_size_hint`); exact-value cases live in
+`tests/size_hint.rs`.
+
 ## Testing conventions
 
 All tests use `#[tokio::test(start_paused = true)]`. Tokio's paused-time mode

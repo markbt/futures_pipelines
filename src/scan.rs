@@ -55,4 +55,13 @@ impl<P: Pipeline, St, B, F: FnMut(&mut St, P::Item) -> Option<B>> Pipeline for S
             }
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        if self.done {
+            (0, Some(0))
+        } else {
+            // May stop at any item, so the lower bound collapses to 0.
+            (0, self.inner.size_hint().1)
+        }
+    }
 }

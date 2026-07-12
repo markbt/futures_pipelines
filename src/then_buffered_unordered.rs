@@ -71,4 +71,14 @@ where
         }
         item
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        // One output per input, plus futures in flight and results buffered.
+        let extra = self.curr.len() + self.next.len();
+        let (lo, hi) = self.inner.size_hint();
+        (
+            lo.saturating_add(extra),
+            hi.map(|h| h.saturating_add(extra)),
+        )
+    }
 }

@@ -64,4 +64,14 @@ where
         }
         item
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        // Mirrors `Iterator::cycle`: an empty source stays empty, anything
+        // non-empty repeats without bound.
+        match self.source.size_hint() {
+            (0, Some(0)) => (0, Some(0)),
+            (0, _) => (0, None),
+            _ => (usize::MAX, None),
+        }
+    }
 }

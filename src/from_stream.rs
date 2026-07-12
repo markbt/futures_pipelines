@@ -80,4 +80,17 @@ impl<S: Stream> Pipeline for FromStream<S> {
         }
         item
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let buffered = self.ready.len();
+        if self.done {
+            // Stream is exhausted; only the buffered items remain.
+            return (buffered, Some(buffered));
+        }
+        let (lo, hi) = self.stream.size_hint();
+        (
+            lo.saturating_add(buffered),
+            hi.map(|h| h.saturating_add(buffered)),
+        )
+    }
 }

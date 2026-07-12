@@ -130,4 +130,10 @@ where
         }
         item
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        // Already-extracted items form a floor; items still inside active
+        // inner pipelines, plus the outer's unknown expansion, are not counted.
+        (self.ready.len(), None)
+    }
 }

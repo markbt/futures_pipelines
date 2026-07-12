@@ -112,6 +112,25 @@ fn compare<T: Clone + Ord + std::fmt::Debug>(
     );
 }
 
+/// Assert `size_hint`, captured on a pristine pipeline, brackets the true item
+/// count `actual` (the fully-drained length). This is the `size_hint` analogue
+/// of the structural invariants `drive` checks: one assertion inherited by
+/// every combinator in the table, catching any bound that is too tight (lower
+/// too high) or unsound (upper too low).
+fn assert_size_hint(label: &str, scenario: &str, hint: (usize, Option<usize>), actual: usize) {
+    let (lo, hi) = hint;
+    assert!(
+        lo <= actual,
+        "[{label} / {scenario}] size_hint lower bound {lo} exceeds actual item count {actual}"
+    );
+    if let Some(hi) = hi {
+        assert!(
+            actual <= hi,
+            "[{label} / {scenario}] size_hint upper bound {hi} below actual item count {actual}"
+        );
+    }
+}
+
 /// Run both scenarios for one combinator construction and assert conformance.
 /// `build` is called afresh per scenario so each gets a pristine pipeline.
 async fn assert_conforms<T, P, B>(label: &str, build: B, expected: Vec<T>, order: Order)
@@ -125,17 +144,16 @@ where
     // empty-source discussion) and the downstream `.then()`'s own cycles.
     let cap = (expected.len() + 1) * 40 + 100;
 
+    assert_size_hint(label, "isolated", build().size_hint(), expected.len());
     let got = drive(build(), cap).await;
     compare(label, "isolated", got, &expected, order);
 
-    let got = drive(
-        build().then(|item| async move {
-            tokio::time::sleep(Duration::from_millis(1)).await;
-            item
-        }),
-        cap,
-    )
-    .await;
+    let slow = build().then(|item| async move {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+        item
+    });
+    assert_size_hint(label, "slow-downstream", slow.size_hint(), expected.len());
+    let got = drive(slow, cap).await;
     compare(label, "slow-downstream", got, &expected, order);
 }
 
