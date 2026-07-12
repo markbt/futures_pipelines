@@ -9,8 +9,10 @@ use crate::map_ok::MapOk;
 use crate::or_else::OrElse;
 use crate::try_filter::TryFilter;
 use crate::try_filter_map::TryFilterMap;
+use crate::try_flatten::TryFlatten;
 use crate::try_fold::TryFold;
 use crate::try_fold_async::TryFoldAsync;
+use crate::try_next::TryNext;
 use crate::TryPipeline;
 use std::future::Future;
 
@@ -237,6 +239,30 @@ pub trait TryPipelineExt: TryPipeline + Sized {
         Fut: Future<Output = Result<B, Self::Error>>,
     {
         TryFoldAsync::new(self, init, func)
+    }
+
+    /// Resolve to the pipeline's next item: `Ok(Some(v))` for the next `Ok`,
+    /// `Err(e)` for the next `Err`, or `Ok(None)` when exhausted.
+    ///
+    /// Requires the pipeline to be [`Unpin`]; `boxed` a non-`Unpin` pipeline
+    /// first. See [`TryNext`].
+    fn try_next(&mut self) -> TryNext<'_, Self>
+    where
+        Self: Unpin,
+    {
+        TryNext::new(self)
+    }
+
+    /// Flatten a fallible pipeline whose `Ok` value is itself a fallible pipeline
+    /// (with the same error type), sequentially.
+    ///
+    /// `Ok(inner)` pipelines are drained in turn; an outer `Err` is yielded in
+    /// its source position. Error-transparent — see [`TryFlatten`].
+    fn try_flatten(self) -> TryFlatten<Self, Self::Ok>
+    where
+        Self::Ok: TryPipeline<Error = Self::Error>,
+    {
+        TryFlatten::new(self)
     }
 }
 

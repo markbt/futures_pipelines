@@ -416,6 +416,20 @@ async fn conformance() {
         Order::Sorted,
     )
     .await;
+    assert_conforms(
+        "try_flatten (outer + inner Err)",
+        || {
+            iter(vec![
+                Ok(iter(vec![Ok(1), Err("e")])),
+                Err("outer"),
+                Ok(iter(vec![Ok(3)])),
+            ])
+            .try_flatten()
+        },
+        vec![Ok(1), Err("e"), Err("outer"), Ok(3)],
+        Order::Exact,
+    )
+    .await;
 
     // --- empty source: a distinct code path, and the class that caught the
     //     Cycle infinite-restart bug. `iter(0..0)`/empty vecs are real empty
