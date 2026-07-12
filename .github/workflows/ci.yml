@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ci:
+    name: fmt, clippy, test, doc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install stable toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+
+      # Formatting.
+      - name: cargo fmt --check
+        run: cargo fmt --all --check
+
+      # Lint. --all-features pulls in the tokio-gated code; --all-targets lints
+      # the test binaries too. Warnings are denied so CI fails on any lint.
+      - name: cargo clippy -D warnings
+        run: cargo clippy --all-features --all-targets -- -D warnings
+
+      # Ensure the crate still compiles with the tokio feature OFF (the default
+      # config), which plain `cargo build` exercises. The tokio_spawned test
+      # target is skipped here via its required-features.
+      - name: cargo build (default features)
+        run: cargo build --all-targets
+
+      # Run everything. --all-features is required: plain `cargo test` silently
+      # skips the feature-gated tokio_spawned target rather than failing.
+      - name: cargo test --all-features
+        run: cargo test --all-features
+
+      # Fail on broken/ambiguous rustdoc intra-doc links.
+      - name: cargo doc (deny warnings)
+        run: cargo doc --all-features --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
