@@ -33,7 +33,7 @@ async fn map_err_all_ok_untouched() {
 #[tokio::test(start_paused = true)]
 async fn map_err_empty_source() {
     let src: Vec<Result<i32, &str>> = vec![];
-    let result = collect(iter(src).map_err(|e| format!("{e}"))).await;
+    let result = collect(iter(src).map_err(|e| e.to_string())).await;
     assert_eq!(result, Vec::<Result<i32, String>>::new());
 }
 

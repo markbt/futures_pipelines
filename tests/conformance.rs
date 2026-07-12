@@ -379,6 +379,43 @@ async fn conformance() {
         Order::Exact,
     )
     .await;
+    assert_conforms(
+        "and_then (interleaved Ok/Err)",
+        || {
+            iter(vec![Ok(1), Err("e"), Ok(3)])
+                .and_then(|x: i32| async move { Ok::<_, &str>(x * 2) })
+        },
+        vec![Ok(2), Err("e"), Ok(6)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "or_else (interleaved Ok/Err)",
+        || iter(vec![Ok(1), Err(2), Ok(3)]).or_else(|e: i32| async move { Ok::<_, ()>(e * 100) }),
+        vec![Ok(1), Ok(200), Ok(3)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "and_then_buffered(2) (interleaved Ok/Err)",
+        || {
+            iter(vec![Ok(1), Err("e"), Ok(3)])
+                .and_then_buffered(2, |x: i32| async move { Ok::<_, &str>(x * 2) })
+        },
+        vec![Ok(2), Err("e"), Ok(6)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "and_then_buffered_unordered(3) (interleaved Ok/Err)",
+        || {
+            iter(vec![Ok(1), Err("e"), Ok(3)])
+                .and_then_buffered_unordered(3, |x: i32| async move { Ok::<_, &str>(x * 2) })
+        },
+        vec![Ok(2), Err("e"), Ok(6)],
+        Order::Sorted,
+    )
+    .await;
 
     // --- empty source: a distinct code path, and the class that caught the
     //     Cycle infinite-restart bug. `iter(0..0)`/empty vecs are real empty
@@ -402,6 +439,16 @@ async fn conformance() {
         || iter(0..0).flat_map_buffered(2, |x| iter(vec![x])),
         Vec::<i32>::new(),
         Order::Sorted,
+    )
+    .await;
+    assert_conforms(
+        "empty and_then_buffered(2)",
+        || {
+            iter(Vec::<Result<i32, &str>>::new())
+                .and_then_buffered(2, |x| async move { Ok::<_, &str>(x) })
+        },
+        Vec::<Result<i32, &str>>::new(),
+        Order::Exact,
     )
     .await;
     assert_conforms(

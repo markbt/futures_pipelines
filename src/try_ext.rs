@@ -1,8 +1,12 @@
+use crate::and_then::AndThen;
+use crate::and_then_buffered::AndThenBuffered;
+use crate::and_then_buffered_unordered::AndThenBufferedUnordered;
 use crate::err_into::ErrInto;
 use crate::inspect_err::InspectErr;
 use crate::inspect_ok::InspectOk;
 use crate::map_err::MapErr;
 use crate::map_ok::MapOk;
+use crate::or_else::OrElse;
 use crate::try_filter::TryFilter;
 use crate::try_filter_map::TryFilterMap;
 use crate::try_fold::TryFold;
@@ -129,6 +133,71 @@ pub trait TryPipelineExt: TryPipeline + Sized {
             v.push(item);
             Ok(v)
         })
+    }
+
+    /// Apply an async function to the `Ok` value of each item sequentially,
+    /// passing `Err` items through unchanged and preserving source order.
+    ///
+    /// Error-transparent: an `Err` produced by the function is delivered like any
+    /// other item, not short-circuited. See [`AndThen`].
+    fn and_then<U, F, Fut>(self, func: F) -> AndThen<Self, F, Fut>
+    where
+        F: FnMut(Self::Ok) -> Fut,
+        Fut: Future<Output = Result<U, Self::Error>>,
+    {
+        AndThen::new(self, func)
+    }
+
+    /// Apply an async recovery function to the `Err` value of each item
+    /// sequentially, passing `Ok` items through unchanged.
+    ///
+    /// See [`OrElse`].
+    fn or_else<E2, F, Fut>(self, func: F) -> OrElse<Self, F, Fut>
+    where
+        F: FnMut(Self::Error) -> Fut,
+        Fut: Future<Output = Result<Self::Ok, E2>>,
+    {
+        OrElse::new(self, func)
+    }
+
+    /// Apply an async function to the `Ok` value of up to `buffer` items
+    /// concurrently, preserving source order and passing `Err` items through
+    /// unchanged.
+    ///
+    /// See [`AndThenBuffered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
+    fn and_then_buffered<U, F, Fut>(self, buffer: usize, func: F) -> AndThenBuffered<Self, F, Fut>
+    where
+        F: FnMut(Self::Ok) -> Fut,
+        Fut: Future<Output = Result<U, Self::Error>>,
+    {
+        assert!(buffer > 0, "buffer must be greater than zero");
+        AndThenBuffered::new(self, func, buffer)
+    }
+
+    /// Apply an async function to the `Ok` value of up to `buffer` items
+    /// concurrently, yielding results in completion order and passing `Err`
+    /// items through unchanged.
+    ///
+    /// See [`AndThenBufferedUnordered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
+    fn and_then_buffered_unordered<U, F, Fut>(
+        self,
+        buffer: usize,
+        func: F,
+    ) -> AndThenBufferedUnordered<Self, F, Fut>
+    where
+        F: FnMut(Self::Ok) -> Fut,
+        Fut: Future<Output = Result<U, Self::Error>>,
+    {
+        assert!(buffer > 0, "buffer must be greater than zero");
+        AndThenBufferedUnordered::new(self, func, buffer)
     }
 }
 
