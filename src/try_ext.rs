@@ -8,7 +8,9 @@ use crate::map_err::MapErr;
 use crate::map_ok::MapOk;
 use crate::or_else::OrElse;
 use crate::try_filter::TryFilter;
+use crate::try_filter_async::TryFilterAsync;
 use crate::try_filter_map::TryFilterMap;
+use crate::try_filter_map_async::TryFilterMapAsync;
 use crate::try_flatten::TryFlatten;
 use crate::try_fold::TryFold;
 use crate::try_fold_async::TryFoldAsync;
@@ -104,6 +106,34 @@ pub trait TryPipelineExt: TryPipeline + Sized {
         F: FnMut(Self::Ok) -> Result<Option<U>, Self::Error>,
     {
         TryFilterMap::new(self, func)
+    }
+
+    /// Keep only `Ok` items for which an async predicate resolves to `true`,
+    /// passing every `Err` item through unchanged.
+    ///
+    /// One predicate future runs at a time (source order preserved). The
+    /// predicate receives `&Ok`; the returned future may not borrow it (read
+    /// synchronously and move what you need in). See [`TryFilterAsync`].
+    fn try_filter_async<F, Fut>(self, func: F) -> TryFilterAsync<Self, F, Fut>
+    where
+        F: FnMut(&Self::Ok) -> Fut,
+        Fut: Future<Output = bool>,
+    {
+        TryFilterAsync::new(self, func)
+    }
+
+    /// Filter and transform `Ok` items with a fallible async function, passing
+    /// every `Err` item through unchanged.
+    ///
+    /// The future resolves to `Result<Option<U>, Error>`: `Ok(None)` drops the
+    /// item, `Ok(Some(u))` yields `Ok(u)`, and `Err(e)` yields `Err(e)`. One
+    /// future runs at a time (source order preserved). See [`TryFilterMapAsync`].
+    fn try_filter_map_async<U, F, Fut>(self, func: F) -> TryFilterMapAsync<Self, F, Fut>
+    where
+        F: FnMut(Self::Ok) -> Fut,
+        Fut: Future<Output = Result<Option<U>, Self::Error>>,
+    {
+        TryFilterMapAsync::new(self, func)
     }
 
     /// Fold the `Ok` values into an accumulator, short-circuiting on the first

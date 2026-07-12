@@ -222,8 +222,17 @@ exactly like `futures::TryStream`. The `try_*` combinators live on
   `futures::TryStream`; `from_stream()` of a `Stream<Item = Result<..>>` already
   *is* a `TryPipeline`. No new bridge code — just tests
   (`tests/kitchen_sink.rs`).
-- **Deferred:** async `try_filter`/`try_filter_map` (the crate has no async
-  filter primitive yet; add under the `_async` suffix convention when needed).
+- **Async filters** (`try_filter_async`, `try_filter_map_async`) are the crate's
+  only async *filter* primitives (base `Pipeline` has none). Both are sequential
+  (one predicate/mapping future at a time, source order preserved), matching
+  `futures::TryStreamExt`. Two design points worth remembering:
+  `try_filter_async`'s predicate takes `&Ok` but its future may **not** borrow it
+  (the future type is independent of the borrow — read synchronously, move what
+  you need in), and it holds the item under test in a `pending: Option<P::Item>`
+  slot while the predicate runs. `try_filter_map_async` stores its one buffered
+  output as the raw `Option<Fut::Output>` (`Fut::Output = Result<Option<U>, E>`)
+  and decodes `Ok(Some)`/`Err` in `next()` — `Ok(None)` is dropped in `poll` and
+  never buffered.
 
 Testing: per-combinator `tests/try_*.rs` follow the same four categories, plus
 **error transparency** (an `Err` mid-stream is passed through and later items
@@ -409,13 +418,13 @@ what was missing in that case). Don't conflate the two — see
 
 **Done**: the **`TryPipeline`/`TryPipelineExt`** layer (analogous to
 `futures::TryStream`) — `map_ok`, `map_err`, `err_into`, `inspect_ok`,
-`inspect_err`, `try_filter`, `try_filter_map`, `and_then`, `or_else`,
-`and_then_buffered`, `and_then_buffered_unordered`, `try_flatten`, `try_next`,
-and the terminals `try_fold`, `try_fold_async`, `try_for_each`,
-`try_for_each_concurrent`, `try_collect`. Adaptors are error-transparent,
-terminals short-circuit; the `Stream`/`TryStream` bridges are inherited for
-free. See the "Implementing a fallible combinator" section above. Deferred:
-async `try_filter`/`try_filter_map`.
+`inspect_err`, `try_filter`, `try_filter_map`, `try_filter_async`,
+`try_filter_map_async`, `and_then`, `or_else`, `and_then_buffered`,
+`and_then_buffered_unordered`, `try_flatten`, `try_next`, and the terminals
+`try_fold`, `try_fold_async`, `try_for_each`, `try_for_each_concurrent`,
+`try_collect`. Adaptors are error-transparent, terminals short-circuit; the
+`Stream`/`TryStream` bridges are inherited for free. See the "Implementing a
+fallible combinator" section above.
 
 **Dropped**: `_async_std_spawned` counterparts. `async_std::task::spawn`
 runs on async-std's own global thread pool, entirely independent of

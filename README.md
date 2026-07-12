@@ -89,10 +89,10 @@ implemented and tested (`cargo test --all-features`).
 - **`futures::Stream` bridges:** `into_stream`/`from_stream` and their
   `_tokio_spawned` variants (the latter behind the `tokio` feature).
 - **Fallible (`TryPipeline`):** `map_ok`, `map_err`, `err_into`, `inspect_ok`,
-  `inspect_err`, `try_filter`, `try_filter_map`, `and_then`, `or_else`,
-  `and_then_buffered`, `and_then_buffered_unordered`, `try_flatten`, `try_next`;
-  terminals `try_fold`, `try_fold_async`, `try_for_each`,
-  `try_for_each_concurrent`, `try_collect`.
+  `inspect_err`, `try_filter`, `try_filter_map`, `try_filter_async`,
+  `try_filter_map_async`, `and_then`, `or_else`, `and_then_buffered`,
+  `and_then_buffered_unordered`, `try_flatten`, `try_next`; terminals `try_fold`,
+  `try_fold_async`, `try_for_each`, `try_for_each_concurrent`, `try_collect`.
 
 Combinators taking a concurrency `buffer` panic if it is `0`.
 

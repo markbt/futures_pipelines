@@ -417,6 +417,29 @@ async fn conformance() {
     )
     .await;
     assert_conforms(
+        "try_filter_async (interleaved Ok/Err)",
+        || {
+            iter(vec![Ok(1), Ok(2), Err("e"), Ok(3), Ok(4)]).try_filter_async(|x: &i32| {
+                let keep = x % 2 == 0;
+                async move { keep }
+            })
+        },
+        vec![Ok(2), Err("e"), Ok(4)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "try_filter_map_async (interleaved Ok/Err)",
+        || {
+            iter(vec![Ok(1), Ok(2), Err("e"), Ok(3)]).try_filter_map_async(|x: i32| async move {
+                Ok::<_, &str>((x % 2 == 0).then_some(x * 10))
+            })
+        },
+        vec![Ok(20), Err("e")],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
         "try_flatten (outer + inner Err)",
         || {
             iter(vec![
