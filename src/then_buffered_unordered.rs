@@ -1,6 +1,6 @@
 use crate::subexecutor::settle;
 use crate::Pipeline;
-use futures::Stream as _;
+use futures_util::Stream as _;
 use pin_project::pin_project;
 use std::collections::VecDeque;
 use std::future::Future;
@@ -12,7 +12,7 @@ use std::task::{Context, Poll};
 ///
 /// Unlike [`ThenBuffered`](crate::then_buffered::ThenBuffered), which preserves
 /// source order, this adaptor lets faster futures overtake slower ones. Results
-/// are collected via [`FuturesUnordered`](futures::stream::FuturesUnordered)
+/// are collected via [`FuturesUnordered`](futures_util::stream::FuturesUnordered)
 /// and queued until the downstream stage requests them.
 ///
 /// The inner pipeline is driven via [`Pipeline::poll`] even while a downstream
@@ -32,7 +32,7 @@ where
     pub(crate) inner: P,
     pub(crate) func: F,
     #[pin]
-    pub(crate) curr: futures::stream::FuturesUnordered<Fut>,
+    pub(crate) curr: futures_util::stream::FuturesUnordered<Fut>,
     pub(crate) next: VecDeque<Fut::Output>,
     pub(crate) buffer: usize,
 }

@@ -1,10 +1,10 @@
 use crate::{from_stream, Pipeline};
-use futures::Stream;
+use futures_util::Stream;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 use tokio::sync::mpsc;
 
-/// Wraps a [`tokio::sync::mpsc::Receiver`] as a [`futures::Stream`], so it
+/// Wraps a [`tokio::sync::mpsc::Receiver`] as a [`futures::Stream`](futures_util::Stream), so it
 /// can feed the existing [`from_stream`] bridge. `Receiver` doesn't need
 /// structural pinning for `poll_recv`, so no `#[pin_project]` is needed.
 pub(crate) struct ReceiverStream<T> {
@@ -53,7 +53,7 @@ where
     let (tx, rx) = mpsc::channel(buffer);
     tokio::spawn(async move {
         let mut stream = std::pin::pin!(stream);
-        while let Some(item) = futures::StreamExt::next(&mut stream).await {
+        while let Some(item) = futures_util::StreamExt::next(&mut stream).await {
             if tx.send(item).await.is_err() {
                 break;
             }

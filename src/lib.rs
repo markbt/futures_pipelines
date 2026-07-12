@@ -1,10 +1,10 @@
-//! A replacement for [`futures::Stream`] that solves the *subexecutor problem*.
+//! A replacement for [`futures::Stream`](futures_util::Stream) that solves the *subexecutor problem*.
 //!
 //! ## The problem
 //!
 //! A stream chain such as `source.buffered(N).then(slow_fn)` stalls the buffered
 //! stage whenever `then` is waiting for its current future to complete. This
-//! happens because [`futures::Stream::poll_next`] conflates two
+//! happens because [`futures::Stream::poll_next`](futures_util::Stream::poll_next) conflates two
 //! duties — driving internal futures and delivering items — so a combinator that
 //! has nothing to yield simply returns `Poll::Pending` without advancing anything
 //! inside it.
@@ -132,7 +132,7 @@ pub use zip::Zip;
 
 /// A pipeline of lazily-produced async items.
 ///
-/// Unlike [`futures::Stream`], `Pipeline` separates two concerns:
+/// Unlike [`futures::Stream`](futures_util::Stream), `Pipeline` separates two concerns:
 ///
 /// * [`poll`](Pipeline::poll) drives internal futures and signals when the
 ///   pipeline is completely done.

@@ -1,10 +1,10 @@
 use crate::Pipeline;
-use futures::Stream;
+use futures_util::Stream;
 use pin_project::pin_project;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
-/// Adapts a [`Pipeline`] into a [`futures::Stream`].
+/// Adapts a [`Pipeline`] into a [`futures::Stream`](futures_util::Stream).
 ///
 /// `poll_next()` always calls `inner.poll(cx)` before checking `inner.next(cx)`,
 /// so the wrapped pipeline's own subexecutor correctness is preserved: as

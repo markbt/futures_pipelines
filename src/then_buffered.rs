@@ -1,6 +1,6 @@
 use crate::subexecutor::settle;
 use crate::Pipeline;
-use futures::Stream;
+use futures_util::Stream;
 use pin_project::pin_project;
 use std::collections::VecDeque;
 use std::future::Future;
@@ -12,7 +12,7 @@ use std::task::{Context, Poll};
 ///
 /// Unlike [`Then`](crate::then::Then), several futures may be in-flight
 /// simultaneously. Results are collected in source order (via
-/// [`FuturesOrdered`](futures::stream::FuturesOrdered)) and queued until the
+/// [`FuturesOrdered`](futures_util::stream::FuturesOrdered)) and queued until the
 /// downstream stage requests them.
 ///
 /// The inner pipeline is driven via [`Pipeline::poll`] even while a downstream
@@ -31,7 +31,7 @@ where
     pub(crate) inner: P,
     pub(crate) func: F,
     #[pin]
-    pub(crate) curr: futures::stream::FuturesOrdered<Fut>,
+    pub(crate) curr: futures_util::stream::FuturesOrdered<Fut>,
     pub(crate) next: VecDeque<Fut::Output>,
     pub(crate) buffer: usize,
 }

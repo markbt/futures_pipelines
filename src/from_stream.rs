@@ -1,11 +1,11 @@
 use crate::Pipeline;
-use futures::Stream;
+use futures_util::Stream;
 use pin_project::pin_project;
 use std::collections::VecDeque;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
-/// Adapts a [`futures::Stream`] into a [`Pipeline`].
+/// Adapts a [`futures::Stream`](futures_util::Stream) into a [`Pipeline`].
 ///
 /// `poll()` drains `poll_next()` into a buffer until it returns `Pending` or
 /// signals the end, and — per the `Pipeline` invariant — any well-behaved
@@ -33,7 +33,7 @@ pub struct FromStream<S: Stream> {
     done: bool,
 }
 
-/// Create a pipeline that drains a [`futures::Stream`].
+/// Create a pipeline that drains a [`futures::Stream`](futures_util::Stream).
 ///
 /// See [`FromStream`].
 pub fn from_stream<S: Stream>(stream: S) -> FromStream<S> {

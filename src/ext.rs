@@ -33,7 +33,7 @@ use crate::zip::Zip;
 use crate::Pipeline;
 use either::Either;
 #[cfg(feature = "tokio")]
-use futures::Stream;
+use futures_util::Stream;
 use std::cmp::Ordering;
 use std::future::Future;
 use std::pin::Pin;
@@ -106,7 +106,7 @@ pub trait PipelineExt: Pipeline + Sized {
         Either::Right(self)
     }
 
-    /// Adapt this pipeline into a [`futures::Stream`].
+    /// Adapt this pipeline into a [`futures::Stream`](futures_util::Stream).
     ///
     /// See [`IntoStream`].
     fn into_stream(self) -> IntoStream<Self>
@@ -116,7 +116,7 @@ pub trait PipelineExt: Pipeline + Sized {
         IntoStream { inner: self }
     }
 
-    /// Adapt this pipeline into a [`futures::Stream`] by spawning a task on
+    /// Adapt this pipeline into a [`futures::Stream`](futures_util::Stream) by spawning a task on
     /// the current Tokio runtime that drives it independently and forwards
     /// items over a bounded channel.
     ///

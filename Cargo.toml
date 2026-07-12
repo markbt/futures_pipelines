@@ -7,13 +7,18 @@ rust-version = "1.76"
 
 [dependencies]
 pin-project = "1"
-futures = "0.3"
+# Only Stream/StreamExt/FuturesOrdered/FuturesUnordered are used, all of which
+# live in futures-util; depending on it directly (rather than the `futures`
+# facade) avoids pulling futures-executor/-channel/-io/-sink.
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 either = "1"
 tokio = { version = "1", optional = true, default-features = false, features = ["rt", "sync"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["full", "test-util"] }
 quickcheck = "1"
+# The test suite still uses the `futures` facade (StreamExt, stream:: helpers).
+futures = "0.3"
 
 [features]
 tokio = ["dep:tokio"]
