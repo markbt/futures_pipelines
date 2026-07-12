@@ -43,7 +43,7 @@
 //!    CLAUDE.md for why timing is left to the hand-written per-combinator
 //!    tests).
 
-use futures_pipelines::{iter, Pipeline, PipelineExt};
+use futures_pipelines::{iter, Pipeline, PipelineExt, TryPipelineExt};
 use std::future::poll_fn;
 use std::pin::pin;
 use std::time::Duration;
@@ -314,6 +314,24 @@ async fn conformance() {
         || iter(1..=5).then_buffered_unordered(3, |x| async move { x * 2 }),
         vec![2, 4, 6, 8, 10],
         Order::Sorted,
+    )
+    .await;
+
+    // --- fallible (try) adaptors: driven over `Result` items, including
+    //     sources that interleave Ok/Err, to prove error-transparent adaptors
+    //     uphold the poll/next protocol just like their infallible analogs. ---
+    assert_conforms(
+        "map_ok",
+        || iter(1..=5).map(Ok::<i32, ()>).map_ok(|x| x * 2),
+        vec![Ok(2), Ok(4), Ok(6), Ok(8), Ok(10)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "map_ok (interleaved Ok/Err)",
+        || iter(vec![Ok(1), Err("e"), Ok(3)]).map_ok(|x: i32| x * 2),
+        vec![Ok(2), Err("e"), Ok(6)],
+        Order::Exact,
     )
     .await;
 

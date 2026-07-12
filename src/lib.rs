@@ -74,6 +74,7 @@ pub mod inspect;
 pub mod into_stream;
 pub mod iter;
 pub mod map;
+pub mod map_ok;
 pub mod nth;
 pub mod peekable;
 pub mod position;
@@ -89,6 +90,8 @@ pub mod then_buffered;
 pub mod then_buffered_unordered;
 #[cfg(feature = "tokio")]
 pub mod tokio_spawned;
+pub mod try_ext;
+pub mod try_pipeline;
 pub mod zip;
 
 pub use all::All;
@@ -114,6 +117,7 @@ pub use inspect::Inspect;
 pub use into_stream::IntoStream;
 pub use iter::{iter, Iter};
 pub use map::Map;
+pub use map_ok::MapOk;
 pub use nth::Nth;
 pub use peekable::Peekable;
 pub use position::Position;
@@ -128,6 +132,8 @@ pub use then_buffered::ThenBuffered;
 pub use then_buffered_unordered::ThenBufferedUnordered;
 #[cfg(feature = "tokio")]
 pub use tokio_spawned::from_stream_tokio_spawned;
+pub use try_ext::TryPipelineExt;
+pub use try_pipeline::TryPipeline;
 pub use zip::Zip;
 
 /// A pipeline of lazily-produced async items.
