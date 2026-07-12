@@ -13,8 +13,9 @@ use std::task::{Context, Poll};
 /// though — if this `Stream` is itself wrapped by a subexecutor-unsafe
 /// `Stream` combinator (or handed to external code that just doesn't poll
 /// it promptly), the pipeline can stall exactly like a plain stream would.
-/// An `into_stream_tokio_spawned` variant (planned) will decouple driving
-/// from consumption entirely by running the pipeline on an independent task.
+/// The `into_stream_tokio_spawned` variant (behind the `tokio` feature)
+/// closes this gap by running the pipeline on an independent task,
+/// decoupling driving from consumption entirely.
 ///
 /// Returned by [`PipelineExt::into_stream`](crate::ext::PipelineExt::into_stream).
 #[pin_project]

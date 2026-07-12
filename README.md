@@ -70,14 +70,23 @@ With `Pipeline`, `then_buffered` continues to make progress.
 
 ## Status
 
-Proof of concept. Currently implemented:
+Proof of concept — not published to crates.io. The `Pipeline` trait, the
+`PipelineExt` combinator set, and the `futures::Stream` bridges are
+implemented and tested (`cargo test --all-features`).
 
-| Combinator | Description |
-|------------|-------------|
-| `iter(src)` | Source from any `IntoIterator` |
-| `.then(f)` | Apply async `f` to each item sequentially |
-| `.then_buffered(n, f)` | Apply async `f` to up to `n` items concurrently, preserving order |
-| `.drain()` | Drive the pipeline to completion, discarding items |
+- **Sources:** `iter`.
+- **Sync adaptors:** `map`, `filter`, `filter_map`, `enumerate`, `inspect`,
+  `take`, `skip`, `take_while`, `skip_while`, `scan`, `fuse`, `chain`,
+  `zip`, `take_until`, `peekable`, `chunks`, `flat_map`, `flatten`.
+- **Concurrent (subexecutor) adaptors:** `then`, `then_buffered`,
+  `then_buffered_unordered`, `flat_map_buffered`, `flatten_buffered`.
+- **Terminals:** `drain`, `collect`, `fold`, `fold_async`, `count`,
+  `for_each`, `for_each_async`, `for_each_concurrent`, `any`, `all`,
+  `find`, `find_map`, `position`, `last`, `nth`, `unzip`,
+  `min`/`max` (and `_by`/`_by_key`), `concat`, `partition`.
+- **Type erasure & control flow:** `boxed`/`boxed_local`,
+  `left_pipeline`/`right_pipeline` (via `Either`), `cycle`.
+- **`futures::Stream` bridges:** `into_stream`/`from_stream` and their
+  `_tokio_spawned` variants (the latter behind the `tokio` feature).
 
-More combinators are planned (`map`, `filter`, `flat_map`, `collect`, etc.)
-to make this a full replacement for `StreamExt`.
+Combinators taking a concurrency `buffer` panic if it is `0`.

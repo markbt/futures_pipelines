@@ -2,6 +2,8 @@
 name = "futures_pipelines"
 version = "0.1.0"
 edition = "2021"
+# Floor is Option::inspect (stabilized 1.76), used in src/inspect.rs.
+rust-version = "1.76"
 
 [dependencies]
 pin-project = "1"
