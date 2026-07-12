@@ -97,6 +97,7 @@ pub mod tokio_spawned;
 pub mod try_ext;
 pub mod try_filter;
 pub mod try_filter_map;
+pub mod try_fold;
 pub mod try_pipeline;
 pub mod zip;
 
@@ -145,6 +146,7 @@ pub use tokio_spawned::from_stream_tokio_spawned;
 pub use try_ext::TryPipelineExt;
 pub use try_filter::TryFilter;
 pub use try_filter_map::TryFilterMap;
+pub use try_fold::TryFold;
 pub use try_pipeline::TryPipeline;
 pub use zip::Zip;
 

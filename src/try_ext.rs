@@ -5,7 +5,9 @@ use crate::map_err::MapErr;
 use crate::map_ok::MapOk;
 use crate::try_filter::TryFilter;
 use crate::try_filter_map::TryFilterMap;
+use crate::try_fold::TryFold;
 use crate::TryPipeline;
+use std::future::Future;
 
 /// Extension methods for every [`TryPipeline`] — pipelines whose items are
 /// `Result`s.
@@ -95,6 +97,38 @@ pub trait TryPipelineExt: TryPipeline + Sized {
         F: FnMut(Self::Ok) -> Result<Option<U>, Self::Error>,
     {
         TryFilterMap::new(self, func)
+    }
+
+    /// Fold the `Ok` values into an accumulator, short-circuiting on the first
+    /// error (from the pipeline or the accumulator function).
+    ///
+    /// See [`TryFold`].
+    fn try_fold<B, F>(self, init: B, func: F) -> TryFold<Self, B, F>
+    where
+        F: FnMut(B, Self::Ok) -> Result<B, Self::Error>,
+    {
+        TryFold::new(self, init, func)
+    }
+
+    /// Apply a fallible sync function to each `Ok` value for its side effects,
+    /// short-circuiting on the first error (from the pipeline or the function).
+    ///
+    /// Resolves to `Ok(())` if the pipeline is exhausted without error.
+    fn try_for_each<F>(self, mut func: F) -> impl Future<Output = Result<(), Self::Error>>
+    where
+        F: FnMut(Self::Ok) -> Result<(), Self::Error>,
+    {
+        self.try_fold((), move |(), item| func(item))
+    }
+
+    /// Collect the `Ok` values into a [`Vec`], short-circuiting and returning
+    /// `Err` on the first error.
+    fn try_collect(self) -> impl Future<Output = Result<Vec<Self::Ok>, Self::Error>> {
+        let cap = self.size_hint().0;
+        self.try_fold(Vec::with_capacity(cap), |mut v, item| {
+            v.push(item);
+            Ok(v)
+        })
     }
 }
 
