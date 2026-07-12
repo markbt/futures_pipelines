@@ -334,6 +334,51 @@ async fn conformance() {
         Order::Exact,
     )
     .await;
+    assert_conforms(
+        "map_err (interleaved Ok/Err)",
+        || iter(vec![Ok(1), Err(2), Ok(3)]).map_err(|e: i32| e * 100),
+        vec![Ok(1), Err(200), Ok(3)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "err_into (interleaved Ok/Err)",
+        || iter(vec![Ok(1i64), Err(2i32), Ok(3)]).err_into::<i64>(),
+        vec![Ok(1i64), Err(2i64), Ok(3)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "inspect_ok (interleaved Ok/Err)",
+        || iter(vec![Ok(1), Err("e"), Ok(3)]).inspect_ok(|_: &i32| {}),
+        vec![Ok(1), Err("e"), Ok(3)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "inspect_err (interleaved Ok/Err)",
+        || iter(vec![Ok(1), Err("e"), Ok(3)]).inspect_err(|_: &&str| {}),
+        vec![Ok(1), Err("e"), Ok(3)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "try_filter (interleaved Ok/Err)",
+        || iter(vec![Ok(1), Ok(2), Err("e"), Ok(3), Ok(4)]).try_filter(|x: &i32| x % 2 == 0),
+        vec![Ok(2), Err("e"), Ok(4)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "try_filter_map (interleaved Ok/Err)",
+        || {
+            iter(vec![Ok(1), Ok(2), Err("e"), Ok(3)])
+                .try_filter_map(|x: i32| Ok((x % 2 == 0).then_some(x * 10)))
+        },
+        vec![Ok(20), Err("e")],
+        Order::Exact,
+    )
+    .await;
 
     // --- empty source: a distinct code path, and the class that caught the
     //     Cycle infinite-restart bug. `iter(0..0)`/empty vecs are real empty
