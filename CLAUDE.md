@@ -197,8 +197,25 @@ several real bugs (`Cycle`'s empty-source infinite-restart loop; `Zip`,
 behind a slow downstream `.then()`) only manifested when multiple
 combinators were composed — none of them was buggy in isolation.
 `tests/kitchen_sink.rs` and `tests/property_chains.rs` exist specifically
-to cover that composition surface.
+to cover that composition surface; `tests/conformance.rs` adds a
+complementary layer that mechanically checks the single-combinator protocol
+contract across a table of combinators.
 
+- `tests/conformance.rs`: a generic protocol-conformance harness. One
+  `drive()` loop runs a *table* of combinators and asserts the two
+  structural invariants the type system can't: no premature completion
+  (`poll()` never returns `Ready(())` in a turn whose `next()` drain still
+  yields an item — the invariant `settle`'s `has_pending` argument encodes),
+  and termination within a poll-count cap (a spurious self-wake trips it,
+  the generalized form of `collect_bounded`). Each combinator is driven both
+  in isolation and behind a slow `.then()` (a paused sleep) — the exact
+  composition that surfaced the historical busy-loops. Asserts only
+  termination and the delivered item-set (sorted for unordered combinators),
+  never timing. Self-contained: uses `#[tokio::test(start_paused = true)]`,
+  not `common/mod.rs`. The harness itself is validated by mutation testing:
+  a spurious `wake_by_ref()` in a `poll()` and a premature `Ready(())` are
+  each caught by the respective assertion. Adding a combinator to the table
+  is one entry; it then inherits both invariant checks.
 - `tests/kitchen_sink.rs`: hand-designed, realistic multi-stage chains —
   a sync-only chain checked against a plain `Iterator` reference; a stack
   of three different subexecutor combinators (`then_buffered` +

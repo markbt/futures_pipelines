@@ -1,0 +1,347 @@
+//! Generic protocol-conformance harness.
+//!
+//! The per-combinator test files check each combinator's specific behavior
+//! (including timing); `tests/property_chains.rs` fuzzes *data* through
+//! curated chain shapes; `tests/kitchen_sink.rs` checks hand-designed
+//! *compositions*. This file is the fourth, orthogonal layer: it drives a
+//! *table* of combinators through one shared driver that mechanically
+//! asserts the `Pipeline` behavioral contract — the invariants written in
+//! prose in CLAUDE.md that the type system does not enforce.
+//!
+//! Every historical bug in this crate was a violation of that contract
+//! (`Zip`/`Peekable`/`Chunks`/`FlatMap`/`FlatMapBuffered` busy-looping
+//! behind a slow downstream; `Cycle` restarting forever on an empty source;
+//! `ThenBuffered` reporting completion while results were still buffered;
+//! `Take` failing to wake when its limit was hit). Each was originally found
+//! by hand-crafting the one scenario that exposed it. This harness encodes
+//! those checks once and runs them against every combinator, so a regression
+//! (or a new combinator that gets the protocol wrong) is caught uniformly
+//! rather than depending on someone remembering to write the bespoke case.
+//!
+//! Two invariants are checked, in two drive scenarios each:
+//!
+//! * **No premature completion** — `poll()` must never return `Ready(())` in
+//!   a turn where the subsequent `next()` drain still yields an item. This is
+//!   exactly what `settle`'s `has_pending` argument encodes; the check would
+//!   catch a mis-computed one.
+//! * **Termination / no busy-loop** — the pipeline reaches `Ready(())` within
+//!   a generous poll-count cap. A combinator that self-wakes spuriously keeps
+//!   the task perpetually runnable, starves the paused clock, and trips the
+//!   cap (a fast, clear failure instead of a hang).
+//!
+//! The two scenarios per combinator:
+//!
+//! 1. **Isolated**, drained eagerly every turn.
+//! 2. **Behind a slow sequential downstream** (`.then()` + a paused sleep) —
+//!    the composition under which the busy-loops historically appeared: the
+//!    downstream holds one item and is `Pending` on its timer while the
+//!    combinator under test has results buffered. A spurious self-wake there
+//!    starves the paused clock so the sleep never fires and the cap trips.
+//!    The 1ms sleep is a *mechanism* for creating that clock-dependent
+//!    backpressure, not a timing assertion — this file deliberately asserts
+//!    only termination and the delivered item-set, never lateness (see
+//!    CLAUDE.md for why timing is left to the hand-written per-combinator
+//!    tests).
+
+use futures_pipelines::{iter, Pipeline, PipelineExt};
+use std::future::poll_fn;
+use std::pin::pin;
+use std::time::Duration;
+
+/// Whether a combinator guarantees output order (compare exactly) or not
+/// (compare as a sorted multiset — e.g. `then_buffered_unordered`,
+/// `flat_map_buffered`/`flatten_buffered` with buffer > 1).
+#[derive(Clone, Copy)]
+enum Order {
+    Exact,
+    Sorted,
+}
+
+/// Drive a pipeline to completion, asserting the two structural invariants
+/// every turn. Returns the collected items.
+async fn drive<P: Pipeline>(pipeline: P, max_polls: usize) -> Vec<P::Item> {
+    let mut p = pin!(pipeline);
+    let mut items = Vec::new();
+    let mut polls = 0usize;
+    poll_fn(|cx| {
+        polls += 1;
+        assert!(
+            polls <= max_polls,
+            "busy-loop / non-termination: exceeded {max_polls} poll() calls without \
+             completing — a spurious self-wake in poll() keeps the task runnable and \
+             starves the paused clock from advancing"
+        );
+        let ready = p.as_mut().poll(cx);
+        let before = items.len();
+        while let Some(item) = p.as_mut().next(cx) {
+            items.push(item);
+        }
+        let yielded = items.len() > before;
+        assert!(
+            !(ready.is_ready() && yielded),
+            "premature completion: poll() returned Ready(()) in a turn whose next() \
+             drain still yielded {} item(s) — poll() must stay Pending while items remain",
+            items.len() - before
+        );
+        ready
+    })
+    .await;
+    items
+}
+
+fn compare<T: Clone + Ord + std::fmt::Debug>(
+    label: &str,
+    scenario: &str,
+    mut got: Vec<T>,
+    expected: &[T],
+    order: Order,
+) {
+    let matches = match order {
+        Order::Exact => got == expected,
+        Order::Sorted => {
+            got.sort();
+            let mut exp = expected.to_vec();
+            exp.sort();
+            got == exp
+        }
+    };
+    assert!(
+        matches,
+        "[{label} / {scenario}] delivered item-set mismatch:\n  got:      {got:?}\n  \
+         expected: {expected:?}"
+    );
+}
+
+/// Run both scenarios for one combinator construction and assert conformance.
+/// `build` is called afresh per scenario so each gets a pristine pipeline.
+async fn assert_conforms<T, P, B>(label: &str, build: B, expected: Vec<T>, order: Order)
+where
+    T: Clone + Ord + std::fmt::Debug,
+    P: Pipeline<Item = T>,
+    B: Fn() -> P,
+{
+    // Generous: a handful of polls per item, plus slack for the
+    // exhaustion-detection lag every stage needs (see CLAUDE.md's
+    // empty-source discussion) and the downstream `.then()`'s own cycles.
+    let cap = (expected.len() + 1) * 40 + 100;
+
+    let got = drive(build(), cap).await;
+    compare(label, "isolated", got, &expected, order);
+
+    let got = drive(
+        build().then(|item| async move {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+            item
+        }),
+        cap,
+    )
+    .await;
+    compare(label, "slow-downstream", got, &expected, order);
+}
+
+#[tokio::test(start_paused = true)]
+async fn conformance() {
+    // --- simple stateless / pass-through adaptors ---
+    assert_conforms(
+        "map",
+        || iter(1..=5).map(|x| x * 2),
+        vec![2, 4, 6, 8, 10],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "filter",
+        || iter(1..=5).filter(|x| x % 2 == 0),
+        vec![2, 4],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "filter_map",
+        || iter(1..=5).filter_map(|x| (x % 2 == 0).then_some(x * 10)),
+        vec![20, 40],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "enumerate",
+        || iter(1..=5).enumerate(),
+        vec![(0usize, 1), (1, 2), (2, 3), (3, 4), (4, 5)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "inspect",
+        || iter(1..=5).inspect(|_| {}),
+        vec![1, 2, 3, 4, 5],
+        Order::Exact,
+    )
+    .await;
+
+    // --- bounded / short-circuiting adaptors (wake-on-boundary class) ---
+    assert_conforms("take", || iter(1..=5).take(3), vec![1, 2, 3], Order::Exact).await;
+    assert_conforms("skip", || iter(1..=5).skip(2), vec![3, 4, 5], Order::Exact).await;
+    assert_conforms(
+        "take_while",
+        || iter(1..=5).take_while(|x| *x < 4),
+        vec![1, 2, 3],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "skip_while",
+        || iter(1..=5).skip_while(|x| *x < 3),
+        vec![3, 4, 5],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "scan",
+        || {
+            iter(1..=5).scan(0i32, |acc, x| {
+                *acc += x;
+                Some(*acc)
+            })
+        },
+        vec![1, 3, 6, 10, 15],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "take_until (signal never fires)",
+        || iter(1..=5).take_until(std::future::pending::<()>()),
+        vec![1, 2, 3, 4, 5],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "fuse",
+        || iter(1..=5).fuse(),
+        vec![1, 2, 3, 4, 5],
+        Order::Exact,
+    )
+    .await;
+
+    // --- historically busy-looping adaptors (the slow-downstream scenario
+    //     is the one that surfaced these) ---
+    assert_conforms(
+        "chunks",
+        || iter(1..=5).chunks(2),
+        vec![vec![1, 2], vec![3, 4], vec![5]],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "zip (shorter second side)",
+        || iter(1..=5).zip(iter(10..=12)),
+        vec![(1, 10), (2, 11), (3, 12)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "peekable",
+        || iter(1..=5).peekable(),
+        vec![1, 2, 3, 4, 5],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "flat_map",
+        || iter(1..=5).flat_map(|x| vec![x, x * 10]),
+        vec![1, 10, 2, 20, 3, 30, 4, 40, 5, 50],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "chain",
+        || iter(1..=5).chain(iter(6..=7)),
+        vec![1, 2, 3, 4, 5, 6, 7],
+        Order::Exact,
+    )
+    .await;
+
+    // --- flatten family ---
+    assert_conforms(
+        "flatten (sequential)",
+        || iter(vec![iter(1..=2), iter(3..=4)]).flatten(),
+        vec![1, 2, 3, 4],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "flatten_buffered(2)",
+        || iter(vec![iter(1..=2), iter(3..=4)]).flatten_buffered(2),
+        vec![1, 2, 3, 4],
+        Order::Sorted,
+    )
+    .await;
+    assert_conforms(
+        "flat_map_buffered(2)",
+        || iter(1..=3).flat_map_buffered(2, |x| iter(vec![x, x * 10])),
+        vec![1, 10, 2, 20, 3, 30],
+        Order::Sorted,
+    )
+    .await;
+
+    // --- subexecutor combinators (the settle() sites) ---
+    assert_conforms(
+        "then_buffered(2)",
+        || iter(1..=5).then_buffered(2, |x| async move { x * 2 }),
+        vec![2, 4, 6, 8, 10],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "then_buffered_unordered(3)",
+        || iter(1..=5).then_buffered_unordered(3, |x| async move { x * 2 }),
+        vec![2, 4, 6, 8, 10],
+        Order::Sorted,
+    )
+    .await;
+
+    // --- empty source: a distinct code path, and the class that caught the
+    //     Cycle infinite-restart bug. `iter(0..0)`/empty vecs are real empty
+    //     sources, not "non-empty where the predicate always fails". ---
+    assert_conforms(
+        "empty map",
+        || iter(0..0).map(|x| x * 2),
+        Vec::<i32>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "empty then_buffered(2)",
+        || iter(0..0).then_buffered(2, |x| async move { x }),
+        Vec::<i32>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "empty flat_map_buffered(2)",
+        || iter(0..0).flat_map_buffered(2, |x| iter(vec![x])),
+        Vec::<i32>::new(),
+        Order::Sorted,
+    )
+    .await;
+    assert_conforms(
+        "empty chunks(2)",
+        || iter(0..0).chunks(2),
+        Vec::<Vec<i32>>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "empty zip",
+        || iter(0..0).zip(iter(1..=3)),
+        Vec::<(i32, i32)>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "cycle of empty source",
+        || iter(0..0).cycle(),
+        Vec::<i32>::new(),
+        Order::Exact,
+    )
+    .await;
+}
