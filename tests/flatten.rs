@@ -1,5 +1,4 @@
 use futures_pipelines::{iter, PipelineExt};
-use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::time::Instant;
@@ -52,11 +51,9 @@ async fn flatten_mixed_empty_and_nonempty() {
 #[tokio::test(start_paused = true)]
 async fn flatten_with_async_inner() {
     // Named fn so both array elements have the same concrete type.
-    fn sleep_id(x: u64) -> impl Future<Output = u64> {
-        async move {
-            tokio::time::sleep(Duration::from_millis(x)).await;
-            x
-        }
+    async fn sleep_id(x: u64) -> u64 {
+        tokio::time::sleep(Duration::from_millis(x)).await;
+        x
     }
     // Each inner is an async pipeline; flatten drives them sequentially.
     let result = iter([

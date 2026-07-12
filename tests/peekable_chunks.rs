@@ -51,15 +51,10 @@ async fn peekable_peek_does_not_consume() {
 
     poll_fn(|cx| {
         let ready = p.as_mut().poll(cx);
-        loop {
-            // Copy the peeked value so the borrow ends before calling next().
-            match p.as_mut().peek().copied() {
-                Some(v) => {
-                    peeked.push(v);
-                    consumed.push(p.as_mut().next(cx).unwrap());
-                }
-                None => break,
-            }
+        // Copy the peeked value so the borrow ends before calling next().
+        while let Some(v) = p.as_mut().peek().copied() {
+            peeked.push(v);
+            consumed.push(p.as_mut().next(cx).unwrap());
         }
         ready
     })

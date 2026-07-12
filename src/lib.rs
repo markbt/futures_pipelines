@@ -105,7 +105,7 @@ pub use filter_map::FilterMap;
 pub use find::Find;
 pub use find_map::FindMap;
 pub use flat_map::FlatMap;
-pub use flat_map_buffered::FlatMapBuffered;
+pub use flat_map_buffered::{FlatMapBuffered, Flatten};
 pub use fold::Fold;
 pub use fold_async::FoldAsync;
 pub use from_stream::{from_stream, FromStream};

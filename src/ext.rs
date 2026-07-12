@@ -10,7 +10,7 @@ use crate::filter_map::FilterMap;
 use crate::find::Find;
 use crate::find_map::FindMap;
 use crate::flat_map::FlatMap;
-use crate::flat_map_buffered::FlatMapBuffered;
+use crate::flat_map_buffered::{FlatMapBuffered, Flatten};
 use crate::fold::Fold;
 use crate::fold_async::FoldAsync;
 use crate::fuse::Fuse;
@@ -246,7 +246,7 @@ pub trait PipelineExt: Pipeline + Sized {
     /// at a time).
     ///
     /// See [`FlatMapBuffered`].
-    fn flatten(self) -> FlatMapBuffered<Self, fn(Self::Item) -> Self::Item, Self::Item>
+    fn flatten(self) -> Flatten<Self>
     where
         Self::Item: Pipeline,
     {
@@ -261,10 +261,7 @@ pub trait PipelineExt: Pipeline + Sized {
     /// # Panics
     ///
     /// Panics if `buffer` is zero.
-    fn flatten_buffered(
-        self,
-        buffer: usize,
-    ) -> FlatMapBuffered<Self, fn(Self::Item) -> Self::Item, Self::Item>
+    fn flatten_buffered(self, buffer: usize) -> Flatten<Self>
     where
         Self::Item: Pipeline,
     {

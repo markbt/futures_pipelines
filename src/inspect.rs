@@ -33,9 +33,6 @@ where
 
     fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<P::Item> {
         let this = self.project();
-        this.inner.next(cx).map(|item| {
-            (this.func)(&item);
-            item
-        })
+        this.inner.next(cx).inspect(|item| (this.func)(item))
     }
 }

@@ -33,6 +33,13 @@ where
     buffer: usize,
 }
 
+/// The pipeline type returned by [`PipelineExt::flatten`](crate::ext::PipelineExt::flatten)
+/// and [`PipelineExt::flatten_buffered`](crate::ext::PipelineExt::flatten_buffered):
+/// a [`FlatMapBuffered`] whose mapping function is the identity over `P`'s
+/// (pipeline) items.
+pub type Flatten<P> =
+    FlatMapBuffered<P, fn(<P as Pipeline>::Item) -> <P as Pipeline>::Item, <P as Pipeline>::Item>;
+
 impl<P, F, P2> FlatMapBuffered<P, F, P2>
 where
     P2: Pipeline,
