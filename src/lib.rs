@@ -160,6 +160,15 @@ pub trait Pipeline {
     /// Returns `Some(item)` when an item is ready, or `None` when the pipeline
     /// is either not yet ready or fully exhausted. Never drives futures.
     ///
+    /// **`None` does not mean "exhausted".** It is ambiguous between "no item
+    /// available this turn" and "the pipeline is done"; the two are
+    /// distinguished only by [`poll`](Pipeline::poll), which returns
+    /// `Ready(())` exactly when the pipeline is exhausted. Callers must follow
+    /// the calling convention — call `poll` each turn, then drain `next` until
+    /// it returns `None` — and must **not** treat a `None` from `next` alone as
+    /// end-of-stream, or they will terminate early on a pipeline that is merely
+    /// waiting for internal futures to settle.
+    ///
     /// Implementations must call `cx.waker().wake_by_ref()` when returning
     /// `Some`, so that the caller is re-polled to collect subsequent items.
     fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<Self::Item>;

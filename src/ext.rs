@@ -41,6 +41,12 @@ use std::pin::Pin;
 use std::task::Poll;
 
 /// Extension methods for all [`Pipeline`] implementors.
+///
+/// Terminal methods come in two flavors by design. Those returning a named
+/// type (e.g. [`Fold`], [`Any`], [`Nth`]) can be named and stored; the
+/// convenience terminals returning `impl Future` (e.g. `collect`, `count`,
+/// `min`/`max`, `for_each`) cannot be named — `await` them directly, or wrap
+/// one in `Box::pin` if you genuinely need to store it.
 pub trait PipelineExt: Pipeline + Sized {
     /// Consume all items, returning a [`Future`] that resolves when the
     /// pipeline is exhausted.
