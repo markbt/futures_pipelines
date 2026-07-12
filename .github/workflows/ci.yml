@@ -43,3 +43,25 @@ jobs:
         run: cargo doc --all-features --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
+
+  # Enforce the declared MSRV (Cargo.toml `rust-version`) so it can't silently
+  # drift. `check`, not `test`: MSRV is a promise about the *library* source,
+  # and the dev-dependencies (tokio "full", quickcheck) have their own higher
+  # MSRVs that must not gate ours.
+  msrv:
+    name: check on MSRV (1.76)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust 1.76
+        run: rustup toolchain install 1.76.0 --profile minimal
+
+      # The committed Cargo.lock is format v4 (needs cargo >= 1.78), which 1.76
+      # cannot parse. `rust-version` is the *source* floor — what a downstream
+      # consumer needs — and consumers resolve their own lockfile, so regenerate
+      # a fresh one with the MSRV toolchain rather than commit a second lock.
+      - name: cargo check on MSRV
+        run: |
+          rm -f Cargo.lock
+          cargo +1.76.0 check --all-features
