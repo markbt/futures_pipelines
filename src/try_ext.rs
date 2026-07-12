@@ -10,6 +10,7 @@ use crate::or_else::OrElse;
 use crate::try_filter::TryFilter;
 use crate::try_filter_map::TryFilterMap;
 use crate::try_fold::TryFold;
+use crate::try_fold_async::TryFoldAsync;
 use crate::TryPipeline;
 use std::future::Future;
 
@@ -198,6 +199,44 @@ pub trait TryPipelineExt: TryPipeline + Sized {
     {
         assert!(buffer > 0, "buffer must be greater than zero");
         AndThenBufferedUnordered::new(self, func, buffer)
+    }
+
+    /// Apply an async function to each `Ok` value, running up to `buffer` of them
+    /// concurrently, and short-circuit on the first error (from the pipeline or
+    /// any of the futures).
+    ///
+    /// On the first error the remaining in-flight futures are dropped
+    /// (cancelled). Because errors surface in completion order, the returned
+    /// error is the first one to *occur*, not the first in source order.
+    /// Resolves to `Ok(())` if the pipeline is exhausted without error.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
+    fn try_for_each_concurrent<F, Fut>(
+        self,
+        buffer: usize,
+        func: F,
+    ) -> impl Future<Output = Result<(), Self::Error>>
+    where
+        F: FnMut(Self::Ok) -> Fut,
+        Fut: Future<Output = Result<(), Self::Error>>,
+    {
+        self.and_then_buffered_unordered(buffer, func)
+            .try_for_each(|()| Ok(()))
+    }
+
+    /// Fold the `Ok` values into an accumulator using an async accumulator
+    /// function, short-circuiting on the first error (from the pipeline or an
+    /// accumulator future).
+    ///
+    /// See [`TryFoldAsync`].
+    fn try_fold_async<B, F, Fut>(self, init: B, func: F) -> TryFoldAsync<Self, B, F, Fut>
+    where
+        F: FnMut(B, Self::Ok) -> Fut,
+        Fut: Future<Output = Result<B, Self::Error>>,
+    {
+        TryFoldAsync::new(self, init, func)
     }
 }
 
