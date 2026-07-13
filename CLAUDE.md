@@ -434,6 +434,17 @@ buffered-concurrency adaptors for a `Pipeline` whose items are already
 (the `Flatten<P>` pattern) — zero new poll logic; the ext methods delegate to
 `then_buffered(_unordered)`.
 
+**Done**: base-`Pipeline` async predicate/mapping adaptors — `filter_async`,
+`filter_map_async`, `take_while_async`, `skip_while_async`, `scan_async`. All
+sequential subexecutor combinators (one predicate/mapping future at a time,
+source order preserved), the infallible analogues of `try_filter_async` etc.
+The `&Item`/`&mut St` the closure receives must be read synchronously — the
+returned future may not borrow it (its type is independent of the borrow), same
+rule as the `try_*` async filters. `filter_async`/`take_while_async`/
+`skip_while_async` hold the item under test in a `pending` slot;
+`filter_map_async`/`scan_async` store the buffered output as the raw
+`Option<Fut::Output>` and `flatten()` it in `next()`.
+
 **Dropped**: `_async_std_spawned` counterparts. `async_std::task::spawn`
 runs on async-std's own global thread pool, entirely independent of
 whatever Tokio runtime the caller is in — so (a) whatever gets wrapped

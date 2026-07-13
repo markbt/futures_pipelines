@@ -331,6 +331,64 @@ async fn conformance() {
     )
     .await;
 
+    // --- async predicate/mapping adaptors (sequential subexecutor) ---
+    assert_conforms(
+        "filter_async",
+        || {
+            iter(1..=5).filter_async(|x: &i32| {
+                let keep = x % 2 == 0;
+                async move { keep }
+            })
+        },
+        vec![2, 4],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "filter_map_async",
+        || iter(1..=5).filter_map_async(|x: i32| async move { (x % 2 == 0).then_some(x * 10) }),
+        vec![20, 40],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "take_while_async",
+        || {
+            iter(1..=5).take_while_async(|x: &i32| {
+                let keep = *x < 4;
+                async move { keep }
+            })
+        },
+        vec![1, 2, 3],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "skip_while_async",
+        || {
+            iter(1..=5).skip_while_async(|x: &i32| {
+                let skip = *x < 3;
+                async move { skip }
+            })
+        },
+        vec![3, 4, 5],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "scan_async",
+        || {
+            iter(1..=5).scan_async(0i32, |acc, x| {
+                *acc += x;
+                let out = *acc;
+                async move { Some(out) }
+            })
+        },
+        vec![1, 3, 6, 10, 15],
+        Order::Exact,
+    )
+    .await;
+
     // --- fallible (try) adaptors: driven over `Result` items, including
     //     sources that interleave Ok/Err, to prove error-transparent adaptors
     //     uphold the poll/next protocol just like their infallible analogs. ---
@@ -499,6 +557,20 @@ async fn conformance() {
                 .and_then_buffered(2, |x| async move { Ok::<_, &str>(x) })
         },
         Vec::<Result<i32, &str>>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "empty take_while_async",
+        || iter(0..0).take_while_async(|_: &i32| async move { true }),
+        Vec::<i32>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "empty scan_async",
+        || iter(0..0).scan_async(0i32, |_, x| async move { Some(x) }),
+        Vec::<i32>::new(),
         Order::Exact,
     )
     .await;

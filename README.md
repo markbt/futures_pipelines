@@ -81,6 +81,8 @@ implemented and tested (`cargo test --all-features`).
 - **Concurrent (subexecutor) adaptors:** `then`, `then_buffered`,
   `then_buffered_unordered`, `buffered`, `buffered_unordered`,
   `flat_map_buffered`, `flatten_buffered`.
+- **Async predicate/mapping adaptors** (sequential): `filter_async`,
+  `filter_map_async`, `take_while_async`, `skip_while_async`, `scan_async`.
 - **Terminals:** `drain`, `collect`, `fold`, `fold_async`, `count`,
   `for_each`, `for_each_async`, `for_each_concurrent`, `any`, `all`,
   `find`, `find_map`, `position`, `last`, `nth`, `unzip`,

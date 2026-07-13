@@ -6,7 +6,9 @@ use crate::cycle::Cycle;
 use crate::drain::Drain;
 use crate::enumerate::Enumerate;
 use crate::filter::Filter;
+use crate::filter_async::FilterAsync;
 use crate::filter_map::FilterMap;
+use crate::filter_map_async::FilterMapAsync;
 use crate::find::Find;
 use crate::find_map::FindMap;
 use crate::flat_map::FlatMap;
@@ -21,11 +23,14 @@ use crate::nth::Nth;
 use crate::peekable::Peekable;
 use crate::position::Position;
 use crate::scan::Scan;
+use crate::scan_async::ScanAsync;
 use crate::skip::Skip;
 use crate::skip_while::SkipWhile;
+use crate::skip_while_async::SkipWhileAsync;
 use crate::take::Take;
 use crate::take_until::TakeUntil;
 use crate::take_while::TakeWhile;
+use crate::take_while_async::TakeWhileAsync;
 use crate::then::Then;
 use crate::then_buffered::{Buffered, ThenBuffered};
 use crate::then_buffered_unordered::{BufferedUnordered, ThenBufferedUnordered};
@@ -364,6 +369,19 @@ pub trait PipelineExt: Pipeline + Sized {
         Filter::new(self, func)
     }
 
+    /// Keep only items for which an async predicate resolves to `true`.
+    ///
+    /// One predicate future runs at a time (source order preserved). The
+    /// predicate receives `&Item`; the returned future may not borrow it (read
+    /// synchronously and move what you need in). See [`FilterAsync`].
+    fn filter_async<F, Fut>(self, func: F) -> FilterAsync<Self, F, Fut>
+    where
+        F: FnMut(&Self::Item) -> Fut,
+        Fut: Future<Output = bool>,
+    {
+        FilterAsync::new(self, func)
+    }
+
     /// Filter and transform items simultaneously with a sync function.
     ///
     /// Items for which `f` returns `None` are skipped.
@@ -374,6 +392,19 @@ pub trait PipelineExt: Pipeline + Sized {
         F: FnMut(Self::Item) -> Option<B>,
     {
         FilterMap::new(self, func)
+    }
+
+    /// Filter and transform items with an async function.
+    ///
+    /// The future resolves to `Option<B>`: `Some(b)` yields `b`, `None` drops the
+    /// item. One future runs at a time (source order preserved). See
+    /// [`FilterMapAsync`].
+    fn filter_map_async<B, F, Fut>(self, func: F) -> FilterMapAsync<Self, F, Fut>
+    where
+        F: FnMut(Self::Item) -> Fut,
+        Fut: Future<Output = Option<B>>,
+    {
+        FilterMapAsync::new(self, func)
     }
 
     /// Pair each item with its zero-based index.
@@ -715,6 +746,19 @@ pub trait PipelineExt: Pipeline + Sized {
         TakeWhile::new(self, func)
     }
 
+    /// Yield items while an async predicate resolves to `true`, then terminate.
+    ///
+    /// The item that fails the predicate is consumed and dropped. One predicate
+    /// future runs at a time (source order preserved). The predicate receives
+    /// `&Item`; the returned future may not borrow it. See [`TakeWhileAsync`].
+    fn take_while_async<F, Fut>(self, func: F) -> TakeWhileAsync<Self, F, Fut>
+    where
+        F: FnMut(&Self::Item) -> Fut,
+        Fut: Future<Output = bool>,
+    {
+        TakeWhileAsync::new(self, func)
+    }
+
     /// Skip items while the predicate returns `true`, then yield all remaining.
     ///
     /// See [`SkipWhile`].
@@ -723,6 +767,20 @@ pub trait PipelineExt: Pipeline + Sized {
         F: FnMut(&Self::Item) -> bool,
     {
         SkipWhile::new(self, func)
+    }
+
+    /// Skip items while an async predicate resolves to `true`, then yield all
+    /// remaining items.
+    ///
+    /// One predicate future runs at a time (source order preserved). The
+    /// predicate receives `&Item`; the returned future may not borrow it. See
+    /// [`SkipWhileAsync`].
+    fn skip_while_async<F, Fut>(self, func: F) -> SkipWhileAsync<Self, F, Fut>
+    where
+        F: FnMut(&Self::Item) -> Fut,
+        Fut: Future<Output = bool>,
+    {
+        SkipWhileAsync::new(self, func)
     }
 
     /// Thread mutable state through each item, yielding mapped results.
@@ -735,6 +793,20 @@ pub trait PipelineExt: Pipeline + Sized {
         F: FnMut(&mut St, Self::Item) -> Option<B>,
     {
         Scan::new(self, state, func)
+    }
+
+    /// Thread mutable state through each item, yielding the mapped result of an
+    /// async function.
+    ///
+    /// Terminates early if the future resolves to `None`. One future runs at a
+    /// time (source order preserved). The state is passed as `&mut St`
+    /// synchronously; the returned future may not borrow it. See [`ScanAsync`].
+    fn scan_async<St, B, F, Fut>(self, state: St, func: F) -> ScanAsync<Self, St, F, Fut>
+    where
+        F: FnMut(&mut St, Self::Item) -> Fut,
+        Fut: Future<Output = Option<B>>,
+    {
+        ScanAsync::new(self, state, func)
     }
 
     /// Cache exhaustion so that once `poll` returns `Ready(())`, subsequent
