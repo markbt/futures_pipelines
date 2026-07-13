@@ -34,7 +34,7 @@ where
 /// The function returns a future resolving to `Result<Option<(Item, NextState)>,
 /// E>`: `Ok(Some((item, next)))` yields `Ok(item)` and continues from `next`,
 /// `Ok(None)` ends the pipeline, and `Err(e)` yields `Err(e)` and ends. Like
-/// [`unfold`](crate::unfold), the state is owned by the step future (usable
+/// [`unfold`](crate::unfold()), the state is owned by the step future (usable
 /// across `await` points).
 ///
 /// ```rust,no_run

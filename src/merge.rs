@@ -14,7 +14,7 @@ use std::task::{Context, Poll};
 /// downstream. Items are delivered in no particular order (whichever side is
 /// ready); the pipeline is exhausted only when *both* sides are.
 ///
-/// Returned by [`PipelineExt::merge`](crate::ext::PipelineExt::merge).
+/// Returned by [`PipelineExt::merge`].
 #[pin_project]
 pub struct Merge<P1, P2> {
     #[pin]
@@ -93,7 +93,7 @@ where
 /// ready. The result is exhausted only once every input pipeline is.
 ///
 /// All inputs are driven concurrently. This is the N-ary counterpart of
-/// [`PipelineExt::merge`](crate::ext::PipelineExt::merge) for a *homogeneous*
+/// [`PipelineExt::merge`] for a *homogeneous*
 /// collection; interleave two differently-typed pipelines with `merge` (no
 /// allocation), or [`boxed`](crate::PipelineExt::boxed) heterogeneous pipelines
 /// into a common type first.

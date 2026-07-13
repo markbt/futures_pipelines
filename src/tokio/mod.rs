@@ -9,7 +9,7 @@
 //!
 //! `watch`/`broadcast` sources are intentionally not provided (to avoid a
 //! `tokio-stream` dependency); bridge them yourself with
-//! [`from_stream`](crate::from_stream), e.g.
+//! [`from_stream`](crate::from_stream()), e.g.
 //! `from_stream(tokio_stream::wrappers::WatchStream::new(rx))`.
 //!
 //! Within this module the extern `tokio` crate is referenced as `::tokio` (with

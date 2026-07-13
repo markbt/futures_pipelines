@@ -44,7 +44,7 @@ where
 /// are **error-transparent** (they pass `Err` items through unchanged and never
 /// cancel sibling in-flight futures); only the terminals short-circuit on the
 /// first `Err`. Import this alongside
-/// [`PipelineExt`](crate::PipelineExt) — the method names don't collide, so a
+/// [`PipelineExt`] — the method names don't collide, so a
 /// chain can freely mix `map`/`filter` with `map_ok`/`and_then`.
 pub trait TryPipelineExt: TryPipeline + Sized {
     /// Apply a sync function to the `Ok` value of each item, passing `Err` items

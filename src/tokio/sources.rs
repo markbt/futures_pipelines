@@ -55,7 +55,7 @@ impl Pipeline for Interval {
 /// [`tokio::sync::mpsc::Receiver`](::tokio::sync::mpsc::Receiver), ending when
 /// the channel is closed (all senders dropped and the buffer drained).
 ///
-/// Bridges the channel through [`from_stream`]; a channel receiver is a leaf
+/// Bridges the channel through [`from_stream`](crate::from_stream()); a channel receiver is a leaf
 /// source with no internal laziness, so it stays prompt as long as the pipeline
 /// is polled.
 pub fn from_receiver<T>(rx: ::tokio::sync::mpsc::Receiver<T>) -> impl Pipeline<Item = T> {
