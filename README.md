@@ -68,6 +68,30 @@ In this chain, `then_buffered` keeps up to 3 futures running concurrently.
 With `futures::Stream`, those futures would stall while `then` is working.
 With `Pipeline`, `then_buffered` continues to make progress.
 
+## Benchmark
+
+`benches/subexecutor.rs` (run with `cargo bench`) measures the identical
+workload — a buffered producer (concurrency 4, each future sleeps 8 ms) feeding
+a slow sequential `then` consumer (each item sleeps 2 ms) — as a `Pipeline` and
+as the equivalent `futures::Stream`, over a range of item counts N. Because the
+stream never polls the buffered stage while `then` is awaiting, later producer
+futures cannot start until the consumer frees a slot, so their latency
+serializes behind the consumer; the pipeline keeps the producer's slots full
+throughout, overlapping the two. Representative wall-clock (your numbers will
+vary):
+
+| N | pipeline | stream | speedup |
+|--:|---------:|-------:|--------:|
+|  8 |  33.7 ms |  42.8 ms | 1.27× |
+| 16 |  58.3 ms |  85.6 ms | 1.47× |
+| 32 | 107.5 ms | 171.1 ms | 1.60× |
+
+The gap widens with N, and with the producer's latency relative to the
+consumer's. (The win is a wall-clock one only when the buffer is smaller than N:
+with `buffer >= N` all producer timers start on the first poll and complete in
+the background regardless, so the stall shows up only as per-item delivery
+lateness — see `tests/stream.rs` — not extra total time.)
+
 ## Status
 
 Proof of concept — not published to crates.io. The `Pipeline` trait, the

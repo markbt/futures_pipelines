@@ -33,6 +33,9 @@ tokio = { version = "1", features = ["full", "test-util"] }
 quickcheck = "1"
 # The test suite still uses the `futures` facade (StreamExt, stream:: helpers).
 futures = "0.3"
+# Bench harness for benches/subexecutor.rs only. `async_tokio` lets criterion
+# drive async routines on a tokio runtime (`b.to_async(&rt)`).
+criterion = { version = "0.5", features = ["async_tokio"] }
 
 [features]
 tokio = ["dep:tokio"]
@@ -44,3 +47,7 @@ required-features = ["tokio"]
 [[test]]
 name = "tokio_ext"
 required-features = ["tokio"]
+
+[[bench]]
+name = "subexecutor"
+harness = false
