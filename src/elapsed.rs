@@ -1,7 +1,11 @@
 use std::fmt;
 
 /// The error a per-item timeout adaptor yields when an item does not arrive in
-/// time (see [`PipelineTokioExt::timeout`](crate::tokio::PipelineTokioExt::timeout)).
+/// time.
+#[cfg_attr(
+    feature = "tokio",
+    doc = "See [`PipelineTokioExt::timeout`](crate::tokio::PipelineTokioExt::timeout)."
+)]
 ///
 /// It is deliberately runtime-agnostic — not `tokio`'s own `Elapsed` — so a
 /// `timeout`-wrapped pipeline is a [`TryPipeline`](crate::TryPipeline)`<Error =
