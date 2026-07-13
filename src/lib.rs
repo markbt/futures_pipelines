@@ -1,5 +1,34 @@
 //! A replacement for [`futures::Stream`](futures_util::Stream) that solves the *subexecutor problem*.
 //!
+//! ## Where to look
+//!
+//! The API is mostly methods on a couple of extension traits — start with those
+//! rather than the long list of per-combinator modules below:
+//!
+//! * [`PipelineExt`] — the core combinators (`map`, `filter`, `then`,
+//!   `then_buffered`, `buffered`, `flat_map`, `zip`, `merge`, …) and terminals
+//!   (`collect`, `fold`, `drain`, …), plus the `into_stream` / `from_stream`
+//!   bridges. Bring it into scope to call any of them.
+//! * [`TryPipelineExt`] — the `try_*` combinators for pipelines whose item is a
+//!   `Result` (see [`TryPipeline`]).
+#![cfg_attr(
+    feature = "tokio",
+    doc = concat!(
+        "* [`PipelineTokioExt`](crate::tokio::PipelineTokioExt) — runtime-dependent ",
+        "adaptors (`timeout`, `chunks_timeout`, `throttle`, `into_stream_spawned`) ",
+        "plus the sources [`interval`](crate::tokio::interval) / ",
+        "[`from_receiver`](crate::tokio::from_receiver) / ",
+        "[`from_stream_spawned`](crate::tokio::from_stream_spawned), behind the ",
+        "`tokio` feature.",
+    )
+)]
+//!
+//! Sources (where a pipeline starts) are free functions:
+//! [`iter`](crate::iter()) for a sync iterator, [`unfold`](crate::unfold()) and
+//! [`try_unfold`](crate::try_unfold()) for async generators, and
+//! [`from_stream`](crate::from_stream()) to wrap a
+//! [`futures::Stream`](futures_util::Stream).
+//!
 //! ## The problem
 //!
 //! A stream chain such as `source.buffered(N).then(slow_fn)` stalls the buffered
