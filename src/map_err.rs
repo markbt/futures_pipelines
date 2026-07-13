@@ -8,6 +8,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`TryPipelineExt::map_err`](crate::TryPipelineExt::map_err).
 #[pin_project]
+#[derive(Clone)]
 pub struct MapErr<P, F> {
     #[pin]
     inner: P,

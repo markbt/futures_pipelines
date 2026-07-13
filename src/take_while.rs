@@ -10,6 +10,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::take_while`](crate::PipelineExt::take_while).
 #[pin_project]
+#[derive(Clone)]
 pub struct TakeWhile<P, F> {
     #[pin]
     inner: P,

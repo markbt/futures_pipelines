@@ -10,6 +10,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::scan`](crate::PipelineExt::scan).
 #[pin_project]
+#[derive(Clone)]
 pub struct Scan<P, St, F> {
     #[pin]
     inner: P,

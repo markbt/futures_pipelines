@@ -7,6 +7,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::enumerate`](crate::PipelineExt::enumerate).
 #[pin_project]
+#[derive(Clone)]
 pub struct Enumerate<P> {
     #[pin]
     inner: P,

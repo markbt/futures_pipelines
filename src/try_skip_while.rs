@@ -13,6 +13,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`TryPipelineExt::try_skip_while`](crate::TryPipelineExt::try_skip_while).
 #[pin_project]
+#[derive(Clone)]
 pub struct TrySkipWhile<P, F> {
     #[pin]
     inner: P,

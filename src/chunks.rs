@@ -108,3 +108,18 @@ where
             .finish_non_exhaustive()
     }
 }
+
+impl<P> Clone for Chunks<P>
+where
+    P: Pipeline + Clone,
+    P::Item: Clone,
+{
+    fn clone(&self) -> Self {
+        Chunks {
+            inner: self.inner.clone(),
+            size: self.size,
+            buf: self.buf.clone(),
+            inner_done: self.inner_done,
+        }
+    }
+}

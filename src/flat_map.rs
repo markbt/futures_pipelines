@@ -98,3 +98,19 @@ where
             .finish_non_exhaustive()
     }
 }
+
+impl<P, F, IntoIt> Clone for FlatMap<P, F, IntoIt>
+where
+    P: Clone,
+    F: Clone,
+    IntoIt: IntoIterator,
+    IntoIt::IntoIter: Clone,
+{
+    fn clone(&self) -> Self {
+        FlatMap {
+            inner: self.inner.clone(),
+            func: self.func.clone(),
+            iter: self.iter.clone(),
+        }
+    }
+}

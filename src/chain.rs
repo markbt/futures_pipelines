@@ -14,6 +14,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::chain`](crate::PipelineExt::chain).
 #[pin_project]
+#[derive(Clone)]
 pub struct Chain<P1, P2> {
     #[pin]
     first: P1,

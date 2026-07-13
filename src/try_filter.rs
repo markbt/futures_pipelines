@@ -12,6 +12,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`TryPipelineExt::try_filter`](crate::TryPipelineExt::try_filter).
 #[pin_project]
+#[derive(Clone)]
 pub struct TryFilter<P, F> {
     #[pin]
     inner: P,

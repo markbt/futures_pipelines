@@ -9,6 +9,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::fuse`](crate::PipelineExt::fuse).
 #[pin_project]
+#[derive(Clone)]
 pub struct Fuse<P> {
     #[pin]
     inner: P,

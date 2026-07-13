@@ -9,6 +9,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`TryPipelineExt::err_into`](crate::TryPipelineExt::err_into).
 #[pin_project]
+#[derive(Clone)]
 pub struct ErrInto<P, E2> {
     #[pin]
     inner: P,

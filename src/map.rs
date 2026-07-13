@@ -7,6 +7,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::map`](crate::PipelineExt::map).
 #[pin_project]
+#[derive(Clone)]
 pub struct Map<P, F> {
     #[pin]
     inner: P,

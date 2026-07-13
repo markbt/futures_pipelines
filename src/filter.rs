@@ -11,6 +11,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::filter`](crate::PipelineExt::filter).
 #[pin_project]
+#[derive(Clone)]
 pub struct Filter<P, F> {
     #[pin]
     inner: P,

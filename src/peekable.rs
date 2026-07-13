@@ -84,3 +84,16 @@ where
             .finish_non_exhaustive()
     }
 }
+
+impl<P> Clone for Peekable<P>
+where
+    P: Pipeline + Clone,
+    P::Item: Clone,
+{
+    fn clone(&self) -> Self {
+        Peekable {
+            inner: self.inner.clone(),
+            buf: self.buf.clone(),
+        }
+    }
+}

@@ -133,3 +133,20 @@ where
             .finish_non_exhaustive()
     }
 }
+
+impl<P1, P2> Clone for Zip<P1, P2>
+where
+    P1: Pipeline + Clone,
+    P2: Pipeline + Clone,
+    P1::Item: Clone,
+    P2::Item: Clone,
+{
+    fn clone(&self) -> Self {
+        Zip {
+            first: self.first.clone(),
+            second: self.second.clone(),
+            buf_first: self.buf_first.clone(),
+            buf_second: self.buf_second.clone(),
+        }
+    }
+}

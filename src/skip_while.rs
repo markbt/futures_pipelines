@@ -8,6 +8,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::skip_while`](crate::PipelineExt::skip_while).
 #[pin_project]
+#[derive(Clone)]
 pub struct SkipWhile<P, F> {
     #[pin]
     inner: P,

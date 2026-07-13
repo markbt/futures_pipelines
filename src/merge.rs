@@ -16,6 +16,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::merge`].
 #[pin_project]
+#[derive(Clone)]
 pub struct Merge<P1, P2> {
     #[pin]
     first: P1,

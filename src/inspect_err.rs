@@ -8,6 +8,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`TryPipelineExt::inspect_err`](crate::TryPipelineExt::inspect_err).
 #[pin_project]
+#[derive(Clone)]
 pub struct InspectErr<P, F> {
     #[pin]
     inner: P,

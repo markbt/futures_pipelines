@@ -10,6 +10,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`PipelineExt::skip`](crate::PipelineExt::skip).
 #[pin_project]
+#[derive(Clone)]
 pub struct Skip<P> {
     #[pin]
     inner: P,

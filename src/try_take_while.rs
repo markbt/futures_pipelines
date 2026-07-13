@@ -11,6 +11,7 @@ use std::task::{Context, Poll};
 ///
 /// Returned by [`TryPipelineExt::try_take_while`](crate::TryPipelineExt::try_take_while).
 #[pin_project]
+#[derive(Clone)]
 pub struct TryTakeWhile<P, F> {
     #[pin]
     inner: P,
