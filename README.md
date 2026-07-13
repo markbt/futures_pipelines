@@ -94,11 +94,14 @@ lateness — see `tests/stream.rs` — not extra total time.)
 
 ## Status
 
-Proof of concept — not published to crates.io. The `Pipeline` trait, the
-`PipelineExt` combinator set, and the `futures::Stream` bridges are
-implemented and tested (`cargo test --all-features`).
+Feature-complete and extensively tested (`cargo test --all-features`); not yet
+published to crates.io. The `Pipeline` / `TryPipeline` traits, the full
+`PipelineExt` / `TryPipelineExt` combinator sets, the `futures::Stream` bridges,
+and the tokio extensions are all implemented. Minimum supported Rust version:
+1.76.
 
-- **Sources:** `iter` (sync), `unfold` (async generator).
+- **Sources:** `iter` (sync), `unfold` (async generator); see also `from_stream`,
+  `try_unfold`, and the tokio sources (`interval`, `from_receiver`) below.
 - **Sync adaptors:** `map`, `filter`, `filter_map`, `enumerate`, `inspect`,
   `take`, `skip`, `take_while`, `skip_while`, `scan`, `fuse`, `chain`,
   `zip`, `take_until`, `peekable`, `chunks`, `flat_map`, `flatten`.
@@ -110,7 +113,11 @@ implemented and tested (`cargo test --all-features`).
 - **Terminals:** `drain`, `collect`, `fold`, `fold_async`, `count`,
   `for_each`, `for_each_async`, `for_each_concurrent`, `any`, `all`,
   `find`, `find_map`, `position`, `last`, `nth`, `unzip`,
-  `min`/`max` (and `_by`/`_by_key`), `concat`, `partition`.
+  `min`/`max` (and `_by`/`_by_key`), `concat`, `partition`. `collect` /
+  `unzip` are generic over any `Default + Extend` collection (e.g. `String`,
+  `HashMap`), not just `Vec`.
+- **Manual consumption:** `next` pulls one item at a time (the `StreamExt::next`
+  analogue).
 - **Type erasure & control flow:** `boxed`/`boxed_local`,
   `left_pipeline`/`right_pipeline` (via `Either`), `cycle`.
 - **`futures::Stream` bridges:** `into_stream`/`from_stream`.
@@ -126,7 +133,9 @@ implemented and tested (`cargo test --all-features`).
   adaptors `timeout`, `chunks_timeout`, `throttle`; sources `interval`,
   `from_receiver`; the `into_stream_spawned`/`from_stream_spawned` bridges.
 
-Combinators taking a concurrency `buffer` panic if it is `0`.
+Every combinator type implements `Debug`, and the synchronous adaptors implement
+`Clone` (which is what lets `cycle` repeat an adapted chain). Combinators taking a
+concurrency `buffer` panic if it is `0`.
 
 ## Fallible pipelines
 
