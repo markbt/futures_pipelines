@@ -8,7 +8,7 @@ use std::task::{Context, Poll};
 ///
 /// Short-circuits after consuming exactly `n + 1` items.
 ///
-/// Returned by [`PipelineExt::nth`](crate::ext::PipelineExt::nth).
+/// Returned by [`PipelineExt::nth`](crate::PipelineExt::nth).
 #[pin_project]
 pub struct Nth<P> {
     #[pin]

@@ -5,7 +5,7 @@ use std::task::{Context, Poll};
 
 /// Pipeline adaptor that transforms each item with a sync function.
 ///
-/// Returned by [`PipelineExt::map`](crate::ext::PipelineExt::map).
+/// Returned by [`PipelineExt::map`](crate::PipelineExt::map).
 #[pin_project]
 pub struct Map<P, F> {
     #[pin]

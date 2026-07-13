@@ -8,7 +8,7 @@ use std::task::{Context, Poll};
 /// After `n` items have been yielded, `poll()` immediately returns
 /// `Ready(())` and `next()` returns `None`.
 ///
-/// Returned by [`PipelineExt::take`](crate::ext::PipelineExt::take).
+/// Returned by [`PipelineExt::take`](crate::PipelineExt::take).
 #[pin_project]
 pub struct Take<P> {
     #[pin]

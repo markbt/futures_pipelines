@@ -10,7 +10,7 @@ use std::task::{ready, Context, Poll};
 /// inner pipeline until the current future resolves. Results are always
 /// delivered in source order.
 ///
-/// Returned by [`PipelineExt::then`](crate::ext::PipelineExt::then).
+/// Returned by [`PipelineExt::then`](crate::PipelineExt::then).
 #[pin_project]
 pub struct Then<P, F, Fut>
 where

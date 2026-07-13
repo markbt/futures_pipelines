@@ -17,9 +17,9 @@ use std::task::{Context, Poll};
 /// without invalidating them.
 ///
 /// Used by:
-/// - [`PipelineExt::flat_map_buffered`](crate::ext::PipelineExt::flat_map_buffered) — maps items to inner pipelines
-/// - [`PipelineExt::flatten`](crate::ext::PipelineExt::flatten) — identity map, buffer = 1 (sequential)
-/// - [`PipelineExt::flatten_buffered`](crate::ext::PipelineExt::flatten_buffered) — identity map, arbitrary buffer
+/// - [`PipelineExt::flat_map_buffered`](crate::PipelineExt::flat_map_buffered) — maps items to inner pipelines
+/// - [`PipelineExt::flatten`](crate::PipelineExt::flatten) — identity map, buffer = 1 (sequential)
+/// - [`PipelineExt::flatten_buffered`](crate::PipelineExt::flatten_buffered) — identity map, arbitrary buffer
 #[pin_project]
 pub struct FlatMapBuffered<P, F, P2>
 where
@@ -33,8 +33,8 @@ where
     buffer: usize,
 }
 
-/// The pipeline type returned by [`PipelineExt::flatten`](crate::ext::PipelineExt::flatten)
-/// and [`PipelineExt::flatten_buffered`](crate::ext::PipelineExt::flatten_buffered):
+/// The pipeline type returned by [`PipelineExt::flatten`](crate::PipelineExt::flatten)
+/// and [`PipelineExt::flatten_buffered`](crate::PipelineExt::flatten_buffered):
 /// a [`FlatMapBuffered`] whose mapping function is the identity over `P`'s
 /// (pipeline) items.
 pub type Flatten<P> =

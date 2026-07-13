@@ -14,7 +14,7 @@ use std::task::{ready, Context, Poll};
 /// predicate is called with `&Item`; the returned future may not borrow that
 /// reference, so read what you need synchronously and move it into the future.
 ///
-/// Returned by [`PipelineExt::skip_while_async`](crate::ext::PipelineExt::skip_while_async).
+/// Returned by [`PipelineExt::skip_while_async`](crate::PipelineExt::skip_while_async).
 #[pin_project]
 pub struct SkipWhileAsync<P, F, Fut>
 where

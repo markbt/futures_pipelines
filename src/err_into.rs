@@ -7,7 +7,7 @@ use std::task::{Context, Poll};
 /// Pipeline adaptor that converts the `Err` value of each item into another
 /// error type via [`Into`], passing `Ok` items through unchanged.
 ///
-/// Returned by [`TryPipelineExt::err_into`](crate::try_ext::TryPipelineExt::err_into).
+/// Returned by [`TryPipelineExt::err_into`](crate::TryPipelineExt::err_into).
 #[pin_project]
 pub struct ErrInto<P, E2> {
     #[pin]

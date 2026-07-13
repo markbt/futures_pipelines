@@ -69,7 +69,7 @@ pub trait PipelineTokioExt: Pipeline + Sized {
     /// spawning a task on the current Tokio runtime that drives it independently
     /// and forwards items over a bounded channel.
     ///
-    /// Unlike [`into_stream`](crate::ext::PipelineExt::into_stream), the pipeline
+    /// Unlike [`into_stream`](crate::PipelineExt::into_stream), the pipeline
     /// is driven by its own task on its own schedule — it keeps making progress
     /// even if the resulting `Stream` is handed to code that doesn't poll it
     /// promptly. `buffer` bounds how far the driving task can run ahead of the

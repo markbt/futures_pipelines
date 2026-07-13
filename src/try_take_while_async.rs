@@ -15,7 +15,7 @@ use std::task::{ready, Context, Poll};
 /// borrow that reference.
 ///
 /// Returned by
-/// [`TryPipelineExt::try_take_while_async`](crate::try_ext::TryPipelineExt::try_take_while_async).
+/// [`TryPipelineExt::try_take_while_async`](crate::TryPipelineExt::try_take_while_async).
 #[pin_project]
 pub struct TryTakeWhileAsync<P, F, Fut>
 where

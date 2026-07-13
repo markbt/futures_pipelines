@@ -9,7 +9,7 @@ use std::task::{Context, Poll};
 /// possibly the last chunk, which may be smaller if the source is exhausted
 /// before a full chunk is assembled.
 ///
-/// Returned by [`PipelineExt::chunks`](crate::ext::PipelineExt::chunks).
+/// Returned by [`PipelineExt::chunks`](crate::PipelineExt::chunks).
 #[pin_project]
 pub struct Chunks<P: Pipeline> {
     #[pin]

@@ -8,7 +8,7 @@ use std::task::{Context, Poll};
 ///
 /// If the function returns `None`, the pipeline terminates immediately.
 ///
-/// Returned by [`PipelineExt::scan`](crate::ext::PipelineExt::scan).
+/// Returned by [`PipelineExt::scan`](crate::PipelineExt::scan).
 #[pin_project]
 pub struct Scan<P, St, F> {
     #[pin]

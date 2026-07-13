@@ -9,7 +9,7 @@ use std::task::{Context, Poll};
 /// next item rather than returning `None`, avoiding an extra poll cycle per
 /// rejected item.
 ///
-/// Returned by [`PipelineExt::filter`](crate::ext::PipelineExt::filter).
+/// Returned by [`PipelineExt::filter`](crate::PipelineExt::filter).
 #[pin_project]
 pub struct Filter<P, F> {
     #[pin]

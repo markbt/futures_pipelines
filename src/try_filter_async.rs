@@ -17,7 +17,7 @@ use std::task::{ready, Context, Poll};
 /// future or a downstream stage is busy.
 ///
 /// Returned by
-/// [`TryPipelineExt::try_filter_async`](crate::try_ext::TryPipelineExt::try_filter_async).
+/// [`TryPipelineExt::try_filter_async`](crate::TryPipelineExt::try_filter_async).
 #[pin_project]
 pub struct TryFilterAsync<P, F, Fut>
 where

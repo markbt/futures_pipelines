@@ -8,7 +8,7 @@ use std::task::{Context, Poll};
 ///
 /// The item that fails the predicate is consumed and dropped.
 ///
-/// Returned by [`PipelineExt::take_while`](crate::ext::PipelineExt::take_while).
+/// Returned by [`PipelineExt::take_while`](crate::PipelineExt::take_while).
 #[pin_project]
 pub struct TakeWhile<P, F> {
     #[pin]

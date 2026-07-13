@@ -8,7 +8,7 @@ use std::task::{Context, Poll};
 /// Skipped items are consumed and dropped immediately in `next()` without
 /// requiring an extra poll cycle per skipped item.
 ///
-/// Returned by [`PipelineExt::skip`](crate::ext::PipelineExt::skip).
+/// Returned by [`PipelineExt::skip`](crate::PipelineExt::skip).
 #[pin_project]
 pub struct Skip<P> {
     #[pin]

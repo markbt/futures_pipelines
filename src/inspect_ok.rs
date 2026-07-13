@@ -6,7 +6,7 @@ use std::task::{Context, Poll};
 /// Pipeline adaptor that calls a function on the `Ok` value of each item for
 /// side effects, passing every item (`Ok` or `Err`) through unchanged.
 ///
-/// Returned by [`TryPipelineExt::inspect_ok`](crate::try_ext::TryPipelineExt::inspect_ok).
+/// Returned by [`TryPipelineExt::inspect_ok`](crate::TryPipelineExt::inspect_ok).
 #[pin_project]
 pub struct InspectOk<P, F> {
     #[pin]

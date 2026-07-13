@@ -17,7 +17,7 @@ use std::task::{ready, Context, Poll};
 /// future may not borrow that reference.
 ///
 /// Returned by
-/// [`TryPipelineExt::try_skip_while_async`](crate::try_ext::TryPipelineExt::try_skip_while_async).
+/// [`TryPipelineExt::try_skip_while_async`](crate::TryPipelineExt::try_skip_while_async).
 #[pin_project]
 pub struct TrySkipWhileAsync<P, F, Fut>
 where

@@ -12,7 +12,7 @@ use std::task::{Context, Poll};
 /// pipeline is left undriven and dropped. If the pipeline is exhausted without
 /// error, it resolves to `Ok(acc)`.
 ///
-/// Returned by [`TryPipelineExt::try_fold`](crate::try_ext::TryPipelineExt::try_fold).
+/// Returned by [`TryPipelineExt::try_fold`](crate::TryPipelineExt::try_fold).
 #[pin_project]
 pub struct TryFold<P, B, F> {
     #[pin]

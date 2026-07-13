@@ -12,7 +12,7 @@ use std::task::{ready, Context, Poll};
 /// as `&mut St` to the closure synchronously; the returned future may not borrow
 /// it (update state synchronously, compute the output asynchronously).
 ///
-/// Returned by [`PipelineExt::scan_async`](crate::ext::PipelineExt::scan_async).
+/// Returned by [`PipelineExt::scan_async`](crate::PipelineExt::scan_async).
 #[pin_project]
 pub struct ScanAsync<P, St, F, Fut>
 where

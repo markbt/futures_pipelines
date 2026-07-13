@@ -8,8 +8,8 @@ use std::time::Duration;
 /// on a fixed period.
 ///
 /// The first tick completes immediately, then one every `period`. Because it
-/// never ends, pair it with [`take`](crate::ext::PipelineExt::take) or
-/// [`take_until`](crate::ext::PipelineExt::take_until). Created by [`interval`].
+/// never ends, pair it with [`take`](crate::PipelineExt::take) or
+/// [`take_until`](crate::PipelineExt::take_until). Created by [`interval`].
 #[pin_project]
 pub struct Interval {
     // `Interval::poll_tick` takes `&mut self`, so no structural pinning is needed.

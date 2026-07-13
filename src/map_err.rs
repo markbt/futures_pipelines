@@ -6,7 +6,7 @@ use std::task::{Context, Poll};
 /// Pipeline adaptor that applies a sync function to the `Err` value of each item,
 /// passing `Ok` items through unchanged.
 ///
-/// Returned by [`TryPipelineExt::map_err`](crate::try_ext::TryPipelineExt::map_err).
+/// Returned by [`TryPipelineExt::map_err`](crate::TryPipelineExt::map_err).
 #[pin_project]
 pub struct MapErr<P, F> {
     #[pin]

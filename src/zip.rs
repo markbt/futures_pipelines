@@ -9,7 +9,7 @@ use std::task::{Context, Poll};
 /// until both sides have an item ready, then yielded as a pair. Stops when
 /// either side is exhausted.
 ///
-/// Returned by [`PipelineExt::zip`](crate::ext::PipelineExt::zip).
+/// Returned by [`PipelineExt::zip`](crate::PipelineExt::zip).
 #[pin_project]
 pub struct Zip<P1, P2>
 where

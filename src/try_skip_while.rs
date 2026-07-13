@@ -11,7 +11,7 @@ use std::task::{Context, Poll};
 /// through in both the skipping and the yielding phase and do not affect the
 /// boundary.
 ///
-/// Returned by [`TryPipelineExt::try_skip_while`](crate::try_ext::TryPipelineExt::try_skip_while).
+/// Returned by [`TryPipelineExt::try_skip_while`](crate::TryPipelineExt::try_skip_while).
 #[pin_project]
 pub struct TrySkipWhile<P, F> {
     #[pin]

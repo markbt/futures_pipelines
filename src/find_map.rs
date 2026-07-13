@@ -9,7 +9,7 @@ use std::task::{Context, Poll};
 ///
 /// Short-circuits on the first `Some` without consuming the rest.
 ///
-/// Returned by [`PipelineExt::find_map`](crate::ext::PipelineExt::find_map).
+/// Returned by [`PipelineExt::find_map`](crate::PipelineExt::find_map).
 #[pin_project]
 pub struct FindMap<P, F> {
     #[pin]

@@ -14,7 +14,7 @@ use std::task::{Context, Poll};
 /// through unchanged.
 ///
 /// This is the fallible, error-transparent counterpart of
-/// [`ThenBuffered`](crate::then_buffered::ThenBuffered). A passed-through `Err`
+/// [`ThenBuffered`](crate::ThenBuffered). A passed-through `Err`
 /// is routed through the same [`FuturesOrdered`] as a ready future, so it keeps
 /// its source position relative to `Ok` results still being computed
 /// concurrently. Errors are never short-circuited here — that is the job of the
@@ -25,7 +25,7 @@ use std::task::{Context, Poll};
 /// subexecutor problem.
 ///
 /// Returned by
-/// [`TryPipelineExt::and_then_buffered`](crate::try_ext::TryPipelineExt::and_then_buffered).
+/// [`TryPipelineExt::and_then_buffered`](crate::TryPipelineExt::and_then_buffered).
 #[pin_project]
 pub struct AndThenBuffered<P, F, Fut>
 where
@@ -42,7 +42,7 @@ where
 }
 
 /// The pipeline type returned by
-/// [`TryPipelineExt::try_buffered`](crate::try_ext::TryPipelineExt::try_buffered):
+/// [`TryPipelineExt::try_buffered`](crate::TryPipelineExt::try_buffered):
 /// an [`AndThenBuffered`] whose mapping function is the identity, so a
 /// `TryPipeline` whose `Ok` values are already fallible futures drives up to
 /// `buffer` of them concurrently, in source order (`Err` items pass through).

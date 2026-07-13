@@ -99,7 +99,7 @@ where
 /// into a common type first.
 ///
 /// Implemented in terms of
-/// [`flatten_buffered`](crate::ext::PipelineExt::flatten_buffered) with a buffer
+/// [`flatten_buffered`](crate::PipelineExt::flatten_buffered) with a buffer
 /// large enough to run them all at once, so it inherits that combinator's
 /// subexecutor behavior.
 pub fn merge_all<II>(pipelines: II) -> Flatten<Iter<std::vec::IntoIter<II::Item>>>

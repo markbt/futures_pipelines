@@ -5,7 +5,7 @@ use std::task::{Context, Poll};
 
 /// Pipeline adaptor that yields `(index, item)` pairs, starting from 0.
 ///
-/// Returned by [`PipelineExt::enumerate`](crate::ext::PipelineExt::enumerate).
+/// Returned by [`PipelineExt::enumerate`](crate::PipelineExt::enumerate).
 #[pin_project]
 pub struct Enumerate<P> {
     #[pin]

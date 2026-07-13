@@ -3,7 +3,7 @@
 //! ## Where to look
 //!
 //! The API is mostly methods on a couple of extension traits — start with those
-//! rather than the long list of per-combinator modules below:
+//! rather than the long list of per-combinator types below:
 //!
 //! * [`PipelineExt`] — the core combinators (`map`, `filter`, `then`,
 //!   `then_buffered`, `buffered`, `flat_map`, `zip`, `merge`, …) and terminals
@@ -88,81 +88,86 @@
 //! `try_for_each`, …) short-circuit on the first `Err`. Import
 //! [`TryPipelineExt`] alongside [`PipelineExt`]; the method names don't collide.
 
+// This crate is entirely safe; make that a compile-time guarantee.
+#![forbid(unsafe_code)]
+// The public API is fully documented; keep it that way.
+#![deny(missing_docs)]
+
 use std::pin::Pin;
 use std::task::Context;
 use std::task::Poll;
 
-pub mod all;
-pub mod and_then;
-pub mod and_then_buffered;
-pub mod and_then_buffered_unordered;
-pub mod any;
-pub mod chain;
-pub mod chunks;
-pub mod cycle;
-pub mod drain;
-pub mod either_pipeline;
-pub mod elapsed;
-pub mod enumerate;
-pub mod err_into;
-pub mod ext;
-pub mod filter;
-pub mod filter_async;
-pub mod filter_map;
-pub mod filter_map_async;
-pub mod find;
-pub mod find_map;
-pub mod flat_map;
-pub mod flat_map_buffered;
-pub mod fold;
-pub mod fold_async;
-pub mod from_stream;
-pub mod fuse;
-pub mod inspect;
-pub mod inspect_err;
-pub mod inspect_ok;
-pub mod into_stream;
-pub mod iter;
-pub mod map;
-pub mod map_err;
-pub mod map_ok;
-pub mod merge;
-pub mod nth;
-pub mod or_else;
-pub mod peekable;
-pub mod position;
-pub mod scan;
-pub mod scan_async;
-pub mod skip;
-pub mod skip_while;
-pub mod skip_while_async;
+mod all;
+mod and_then;
+mod and_then_buffered;
+mod and_then_buffered_unordered;
+mod any;
+mod chain;
+mod chunks;
+mod cycle;
+mod drain;
+mod either_pipeline;
+mod elapsed;
+mod enumerate;
+mod err_into;
+mod ext;
+mod filter;
+mod filter_async;
+mod filter_map;
+mod filter_map_async;
+mod find;
+mod find_map;
+mod flat_map;
+mod flat_map_buffered;
+mod fold;
+mod fold_async;
+mod from_stream;
+mod fuse;
+mod inspect;
+mod inspect_err;
+mod inspect_ok;
+mod into_stream;
+mod iter;
+mod map;
+mod map_err;
+mod map_ok;
+mod merge;
+mod nth;
+mod or_else;
+mod peekable;
+mod position;
+mod scan;
+mod scan_async;
+mod skip;
+mod skip_while;
+mod skip_while_async;
 mod subexecutor;
-pub mod take;
-pub mod take_until;
-pub mod take_while;
-pub mod take_while_async;
-pub mod then;
-pub mod then_buffered;
-pub mod then_buffered_unordered;
+mod take;
+mod take_until;
+mod take_while;
+mod take_while_async;
+mod then;
+mod then_buffered;
+mod then_buffered_unordered;
 #[cfg(feature = "tokio")]
 pub mod tokio;
-pub mod try_ext;
-pub mod try_filter;
-pub mod try_filter_async;
-pub mod try_filter_map;
-pub mod try_filter_map_async;
-pub mod try_flatten;
-pub mod try_fold;
-pub mod try_fold_async;
-pub mod try_next;
-pub mod try_pipeline;
-pub mod try_skip_while;
-pub mod try_skip_while_async;
-pub mod try_take_while;
-pub mod try_take_while_async;
-pub mod try_unfold;
-pub mod unfold;
-pub mod zip;
+mod try_ext;
+mod try_filter;
+mod try_filter_async;
+mod try_filter_map;
+mod try_filter_map_async;
+mod try_flatten;
+mod try_fold;
+mod try_fold_async;
+mod try_next;
+mod try_pipeline;
+mod try_skip_while;
+mod try_skip_while_async;
+mod try_take_while;
+mod try_take_while_async;
+mod try_unfold;
+mod unfold;
+mod zip;
 
 pub use all::All;
 pub use and_then::AndThen;
@@ -247,6 +252,7 @@ pub use zip::Zip;
 /// `inner.poll(cx)` unconditionally at the start of their own `poll` — this
 /// is the invariant that prevents the subexecutor problem.
 pub trait Pipeline {
+    /// The type of item this pipeline yields from [`next`](Pipeline::next).
     type Item;
 
     /// Drive all internal futures and report overall completion.

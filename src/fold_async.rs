@@ -7,12 +7,12 @@ use std::task::{ready, Context, Poll};
 /// A [`Future`] that folds all pipeline items into an accumulator using an
 /// async accumulator function, one item at a time.
 ///
-/// Unlike [`Fold`](crate::fold::Fold), `func` returns a future; the next
+/// Unlike [`Fold`](crate::Fold), `func` returns a future; the next
 /// item is not pulled until the current accumulation step resolves. The
 /// inner pipeline is still driven on every `poll()` so it makes progress
 /// while the accumulator future is in flight.
 ///
-/// Returned by [`PipelineExt::fold_async`](crate::ext::PipelineExt::fold_async).
+/// Returned by [`PipelineExt::fold_async`](crate::PipelineExt::fold_async).
 #[pin_project]
 pub struct FoldAsync<P, B, F, Fut> {
     #[pin]

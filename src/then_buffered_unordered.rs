@@ -10,7 +10,7 @@ use std::task::{Context, Poll};
 /// Pipeline adaptor that applies an async function to up to `buffer` items
 /// concurrently, yielding results in **completion order**.
 ///
-/// Unlike [`ThenBuffered`](crate::then_buffered::ThenBuffered), which preserves
+/// Unlike [`ThenBuffered`](crate::ThenBuffered), which preserves
 /// source order, this adaptor lets faster futures overtake slower ones. Results
 /// are collected via [`FuturesUnordered`](futures_util::stream::FuturesUnordered)
 /// and queued until the downstream stage requests them.
@@ -20,7 +20,7 @@ use std::task::{Context, Poll};
 /// subexecutor problem.
 ///
 /// Returned by
-/// [`PipelineExt::then_buffered_unordered`](crate::ext::PipelineExt::then_buffered_unordered).
+/// [`PipelineExt::then_buffered_unordered`](crate::PipelineExt::then_buffered_unordered).
 #[pin_project]
 pub struct ThenBufferedUnordered<P, F, Fut>
 where
@@ -38,7 +38,7 @@ where
 }
 
 /// The pipeline type returned by
-/// [`PipelineExt::buffered_unordered`](crate::ext::PipelineExt::buffered_unordered):
+/// [`PipelineExt::buffered_unordered`](crate::PipelineExt::buffered_unordered):
 /// a [`ThenBufferedUnordered`] whose mapping function is the identity, so a
 /// pipeline whose items are [`Future`]s drives up to `buffer` of them
 /// concurrently, yielding outputs in completion order.

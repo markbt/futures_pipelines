@@ -6,7 +6,7 @@ use std::task::{Context, Poll};
 /// Pipeline adaptor that calls a function on each item for side effects,
 /// passing it through unchanged.
 ///
-/// Returned by [`PipelineExt::inspect`](crate::ext::PipelineExt::inspect).
+/// Returned by [`PipelineExt::inspect`](crate::PipelineExt::inspect).
 #[pin_project]
 pub struct Inspect<P, F> {
     #[pin]

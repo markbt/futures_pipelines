@@ -6,7 +6,7 @@ use std::task::{Context, Poll};
 /// Pipeline adaptor that skips items while the predicate returns `true`,
 /// then yields all remaining items.
 ///
-/// Returned by [`PipelineExt::skip_while`](crate::ext::PipelineExt::skip_while).
+/// Returned by [`PipelineExt::skip_while`](crate::PipelineExt::skip_while).
 #[pin_project]
 pub struct SkipWhile<P, F> {
     #[pin]

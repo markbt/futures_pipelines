@@ -7,7 +7,7 @@ use std::task::{Context, Poll};
 /// `Poll::Ready(())`, subsequent calls to `poll` return `Poll::Ready(())`
 /// immediately without driving the inner pipeline.
 ///
-/// Returned by [`PipelineExt::fuse`](crate::ext::PipelineExt::fuse).
+/// Returned by [`PipelineExt::fuse`](crate::PipelineExt::fuse).
 #[pin_project]
 pub struct Fuse<P> {
     #[pin]

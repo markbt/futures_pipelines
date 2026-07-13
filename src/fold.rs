@@ -6,7 +6,7 @@ use std::task::{Context, Poll};
 
 /// A [`Future`] that folds all pipeline items into an accumulator.
 ///
-/// Returned by [`PipelineExt::fold`](crate::ext::PipelineExt::fold).
+/// Returned by [`PipelineExt::fold`](crate::PipelineExt::fold).
 #[pin_project]
 pub struct Fold<P, B, F> {
     #[pin]

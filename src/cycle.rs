@@ -16,7 +16,7 @@ use std::task::{Context, Poll};
 /// its very first poll, so restarting unconditionally on `Ready` would
 /// oscillate forever without this check).
 ///
-/// Returned by [`PipelineExt::cycle`](crate::ext::PipelineExt::cycle).
+/// Returned by [`PipelineExt::cycle`](crate::PipelineExt::cycle).
 #[pin_project]
 pub struct Cycle<P: Clone> {
     source: P,

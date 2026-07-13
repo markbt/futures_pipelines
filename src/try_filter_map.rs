@@ -12,7 +12,7 @@ use std::task::{Context, Poll};
 /// rather than returning `None`.
 ///
 /// Returned by
-/// [`TryPipelineExt::try_filter_map`](crate::try_ext::TryPipelineExt::try_filter_map).
+/// [`TryPipelineExt::try_filter_map`](crate::TryPipelineExt::try_filter_map).
 #[pin_project]
 pub struct TryFilterMap<P, F> {
     #[pin]

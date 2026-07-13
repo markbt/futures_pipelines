@@ -16,7 +16,7 @@ use std::task::{Context, Poll};
 /// [`boxed`](crate::PipelineExt::boxed) / [`boxed_local`](crate::PipelineExt::boxed_local),
 /// since `Pin<Box<_>>` is always `Unpin`.
 ///
-/// Returned by [`TryPipelineExt::try_next`](crate::try_ext::TryPipelineExt::try_next).
+/// Returned by [`TryPipelineExt::try_next`](crate::TryPipelineExt::try_next).
 pub struct TryNext<'a, P: ?Sized> {
     inner: &'a mut P,
 }

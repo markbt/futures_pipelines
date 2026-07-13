@@ -19,7 +19,7 @@ use std::task::{Context, Poll};
 /// pipeline is heap-pinned (`Box::pin`) and driven via [`Pipeline::poll`] on
 /// every poll, maintaining the subexecutor invariant.
 ///
-/// Returned by [`TryPipelineExt::try_flatten`](crate::try_ext::TryPipelineExt::try_flatten).
+/// Returned by [`TryPipelineExt::try_flatten`](crate::TryPipelineExt::try_flatten).
 #[pin_project]
 pub struct TryFlatten<P, P2>
 where

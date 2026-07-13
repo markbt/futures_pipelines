@@ -8,14 +8,14 @@ use std::task::{ready, Context, Poll};
 /// into an accumulator using an async accumulator function, short-circuiting on
 /// the first error.
 ///
-/// Like [`FoldAsync`](crate::fold_async::FoldAsync), `func` returns a future and
+/// Like [`FoldAsync`](crate::FoldAsync), `func` returns a future and
 /// the next item is not pulled until the current step resolves; the inner
 /// pipeline is still driven on every `poll()`. The fold resolves to `Err(e)` as
 /// soon as either the pipeline yields an `Err` item or an accumulator future
 /// resolves to `Err`, abandoning the rest.
 ///
 /// Returned by
-/// [`TryPipelineExt::try_fold_async`](crate::try_ext::TryPipelineExt::try_fold_async).
+/// [`TryPipelineExt::try_fold_async`](crate::TryPipelineExt::try_fold_async).
 #[pin_project]
 pub struct TryFoldAsync<P, B, F, Fut> {
     #[pin]

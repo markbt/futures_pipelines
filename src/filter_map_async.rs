@@ -13,7 +13,7 @@ use std::task::{ready, Context, Poll};
 /// The inner pipeline is driven via [`Pipeline::poll`] even while the mapping
 /// future or a downstream stage is busy.
 ///
-/// Returned by [`PipelineExt::filter_map_async`](crate::ext::PipelineExt::filter_map_async).
+/// Returned by [`PipelineExt::filter_map_async`](crate::PipelineExt::filter_map_async).
 #[pin_project]
 pub struct FilterMapAsync<P, F, Fut>
 where

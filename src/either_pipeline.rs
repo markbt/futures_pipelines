@@ -8,8 +8,8 @@ use std::task::{Context, Poll};
 /// arm can still produce a single value — without the heap allocation
 /// `boxed()`/`boxed_local()` require.
 ///
-/// Returned by [`PipelineExt::left_pipeline`](crate::ext::PipelineExt::left_pipeline)
-/// and [`PipelineExt::right_pipeline`](crate::ext::PipelineExt::right_pipeline).
+/// Returned by [`PipelineExt::left_pipeline`](crate::PipelineExt::left_pipeline)
+/// and [`PipelineExt::right_pipeline`](crate::PipelineExt::right_pipeline).
 impl<L, R> Pipeline for Either<L, R>
 where
     L: Pipeline,

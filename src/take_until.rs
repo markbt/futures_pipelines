@@ -10,7 +10,7 @@ use std::task::{Context, Poll};
 /// Once the signal future is ready, remaining items in the inner pipeline
 /// are abandoned.
 ///
-/// Returned by [`PipelineExt::take_until`](crate::ext::PipelineExt::take_until).
+/// Returned by [`PipelineExt::take_until`](crate::PipelineExt::take_until).
 #[pin_project]
 pub struct TakeUntil<P, Fut> {
     #[pin]

@@ -12,7 +12,7 @@ use std::task::{ready, Context, Poll};
 /// order, so a passed-through `Ok` keeps its position relative to the recovered
 /// results.
 ///
-/// Returned by [`TryPipelineExt::or_else`](crate::try_ext::TryPipelineExt::or_else).
+/// Returned by [`TryPipelineExt::or_else`](crate::TryPipelineExt::or_else).
 #[pin_project]
 pub struct OrElse<P, F, Fut>
 where

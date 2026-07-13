@@ -13,7 +13,7 @@ use std::task::{Context, Poll};
 /// `poll` call. If `poll` has not yet been called — or the buffer was consumed
 /// and `poll` has not been called again — `peek` returns `None`.
 ///
-/// Returned by [`PipelineExt::peekable`](crate::ext::PipelineExt::peekable).
+/// Returned by [`PipelineExt::peekable`](crate::PipelineExt::peekable).
 #[pin_project]
 pub struct Peekable<P: Pipeline> {
     #[pin]

@@ -9,7 +9,7 @@ use std::task::{Context, Poll};
 /// The `Ok` item that fails the predicate is consumed and dropped. `Err` items
 /// are error-transparent — they pass through and do not affect the boundary.
 ///
-/// Returned by [`TryPipelineExt::try_take_while`](crate::try_ext::TryPipelineExt::try_take_while).
+/// Returned by [`TryPipelineExt::try_take_while`](crate::TryPipelineExt::try_take_while).
 #[pin_project]
 pub struct TryTakeWhile<P, F> {
     #[pin]

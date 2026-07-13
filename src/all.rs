@@ -8,7 +8,7 @@ use std::task::{Context, Poll};
 ///
 /// Short-circuits on the first non-matching item without consuming the rest.
 ///
-/// Returned by [`PipelineExt::all`](crate::ext::PipelineExt::all).
+/// Returned by [`PipelineExt::all`](crate::PipelineExt::all).
 #[pin_project]
 pub struct All<P, F> {
     #[pin]

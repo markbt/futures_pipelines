@@ -12,7 +12,7 @@ use std::task::{Context, Poll};
 /// buffered combinators in the second pipeline may begin prefetching items
 /// before the first is exhausted.
 ///
-/// Returned by [`PipelineExt::chain`](crate::ext::PipelineExt::chain).
+/// Returned by [`PipelineExt::chain`](crate::PipelineExt::chain).
 #[pin_project]
 pub struct Chain<P1, P2> {
     #[pin]

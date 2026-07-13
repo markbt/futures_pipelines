@@ -8,7 +8,7 @@ use std::task::{Context, Poll};
 ///
 /// Short-circuits on the first match without consuming the rest.
 ///
-/// Returned by [`PipelineExt::find`](crate::ext::PipelineExt::find).
+/// Returned by [`PipelineExt::find`](crate::PipelineExt::find).
 #[pin_project]
 pub struct Find<P, F> {
     #[pin]

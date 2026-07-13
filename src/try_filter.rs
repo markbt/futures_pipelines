@@ -10,7 +10,7 @@ use std::task::{Context, Poll};
 /// the next item rather than returning `None`, avoiding an extra poll cycle per
 /// rejected item.
 ///
-/// Returned by [`TryPipelineExt::try_filter`](crate::try_ext::TryPipelineExt::try_filter).
+/// Returned by [`TryPipelineExt::try_filter`](crate::TryPipelineExt::try_filter).
 #[pin_project]
 pub struct TryFilter<P, F> {
     #[pin]

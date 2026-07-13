@@ -7,9 +7,9 @@ use std::task::{Context, Poll};
 /// from each inner iterator in order before moving to the next source item.
 ///
 /// The inner iterators are sync (`IntoIterator`). For async inner pipelines
-/// see [`flat_map_buffered`](crate::ext::PipelineExt::flat_map_buffered).
+/// see [`flat_map_buffered`](crate::PipelineExt::flat_map_buffered).
 ///
-/// Returned by [`PipelineExt::flat_map`](crate::ext::PipelineExt::flat_map).
+/// Returned by [`PipelineExt::flat_map`](crate::PipelineExt::flat_map).
 #[pin_project]
 pub struct FlatMap<P, F, IntoIt>
 where

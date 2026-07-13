@@ -10,7 +10,7 @@ use std::task::{Context, Poll};
 /// Pipeline adaptor that applies an async function to up to `buffer` items
 /// concurrently, preserving source order.
 ///
-/// Unlike [`Then`](crate::then::Then), several futures may be in-flight
+/// Unlike [`Then`](crate::Then), several futures may be in-flight
 /// simultaneously. Results are collected in source order (via
 /// [`FuturesOrdered`](futures_util::stream::FuturesOrdered)) and queued until the
 /// downstream stage requests them.
@@ -19,7 +19,7 @@ use std::task::{Context, Poll};
 /// sequential stage is active — this is the core property that eliminates the
 /// subexecutor problem.
 ///
-/// Returned by [`PipelineExt::then_buffered`](crate::ext::PipelineExt::then_buffered).
+/// Returned by [`PipelineExt::then_buffered`](crate::PipelineExt::then_buffered).
 #[pin_project]
 pub struct ThenBuffered<P, F, Fut>
 where
@@ -37,7 +37,7 @@ where
 }
 
 /// The pipeline type returned by
-/// [`PipelineExt::buffered`](crate::ext::PipelineExt::buffered): a
+/// [`PipelineExt::buffered`](crate::PipelineExt::buffered): a
 /// [`ThenBuffered`] whose mapping function is the identity, so a pipeline whose
 /// items are [`Future`]s drives up to `buffer` of them concurrently, in source
 /// order.

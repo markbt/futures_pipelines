@@ -12,7 +12,7 @@ use std::task::{ready, Context, Poll};
 /// order, so a passed-through `Err` keeps its position relative to the
 /// surrounding `Ok` results.
 ///
-/// Returned by [`TryPipelineExt::and_then`](crate::try_ext::TryPipelineExt::and_then).
+/// Returned by [`TryPipelineExt::and_then`](crate::TryPipelineExt::and_then).
 #[pin_project]
 pub struct AndThen<P, F, Fut>
 where

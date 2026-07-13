@@ -34,7 +34,7 @@ impl<T> Stream for ReceiverStream<T> {
 /// bridge leaves open when a lazy combinator is buried inside the stream
 /// chain. `buffer` bounds how far the driving task can run ahead of the
 /// consumer (the same backpressure knob as
-/// [`PipelineExt::then_buffered`](crate::ext::PipelineExt::then_buffered)'s
+/// [`PipelineExt::then_buffered`](crate::PipelineExt::then_buffered)'s
 /// `buffer`).
 ///
 /// Requires `Send + 'static` because the stream is moved onto a spawned

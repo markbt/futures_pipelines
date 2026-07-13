@@ -31,7 +31,7 @@ where
 /// The function is called with the current state and returns a future resolving
 /// to `Option<(Item, NextState)>`. Producing `Some((item, next))` yields `item`
 /// and continues from `next`; producing `None` ends the pipeline. Unlike
-/// [`scan_async`](crate::ext::PipelineExt::scan_async), the state is *owned* by
+/// [`scan_async`](crate::PipelineExt::scan_async), the state is *owned* by
 /// the step future, so it may be used across `await` points.
 ///
 /// ```rust,no_run

@@ -414,7 +414,7 @@ pub trait TryPipelineExt: TryPipeline + Sized {
     /// Like [`try_flatten`](Self::try_flatten) but concurrent; an outer `Err` is
     /// still surfaced. Built by mapping each item to an inner pipeline (an `Err`
     /// becomes a one-item pipeline) and reusing
-    /// [`flatten_buffered`](crate::ext::PipelineExt::flatten_buffered).
+    /// [`flatten_buffered`](crate::PipelineExt::flatten_buffered).
     ///
     /// # Panics
     ///

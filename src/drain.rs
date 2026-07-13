@@ -6,7 +6,7 @@ use std::task::{Context, Poll};
 
 /// A [`Future`] that drives a [`Pipeline`] to completion, discarding all items.
 ///
-/// Returned by [`PipelineExt::drain`](crate::ext::PipelineExt::drain).
+/// Returned by [`PipelineExt::drain`](crate::PipelineExt::drain).
 #[pin_project]
 pub struct Drain<P: Pipeline>(#[pin] P);
 

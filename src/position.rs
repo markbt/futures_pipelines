@@ -9,7 +9,7 @@ use std::task::{Context, Poll};
 ///
 /// Short-circuits on the first match without consuming the rest.
 ///
-/// Returned by [`PipelineExt::position`](crate::ext::PipelineExt::position).
+/// Returned by [`PipelineExt::position`](crate::PipelineExt::position).
 #[pin_project]
 pub struct Position<P, F> {
     #[pin]

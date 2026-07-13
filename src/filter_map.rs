@@ -9,7 +9,7 @@ use std::task::{Context, Poll};
 /// to try the next item rather than returning `None`, avoiding an extra poll
 /// cycle per skipped item.
 ///
-/// Returned by [`PipelineExt::filter_map`](crate::ext::PipelineExt::filter_map).
+/// Returned by [`PipelineExt::filter_map`](crate::PipelineExt::filter_map).
 #[pin_project]
 pub struct FilterMap<P, F> {
     #[pin]

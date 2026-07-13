@@ -22,7 +22,7 @@ use std::task::{Context, Poll};
 /// closes this gap by running the pipeline on an independent task,
 /// decoupling driving from consumption entirely.
 ///
-/// Returned by [`PipelineExt::into_stream`](crate::ext::PipelineExt::into_stream).
+/// Returned by [`PipelineExt::into_stream`](crate::PipelineExt::into_stream).
 #[pin_project]
 pub struct IntoStream<P> {
     #[pin]

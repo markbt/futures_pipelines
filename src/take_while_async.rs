@@ -13,7 +13,7 @@ use std::task::{ready, Context, Poll};
 /// type is independent of the borrow), so read what you need synchronously and
 /// move it into the future.
 ///
-/// Returned by [`PipelineExt::take_while_async`](crate::ext::PipelineExt::take_while_async).
+/// Returned by [`PipelineExt::take_while_async`](crate::PipelineExt::take_while_async).
 #[pin_project]
 pub struct TakeWhileAsync<P, F, Fut>
 where
