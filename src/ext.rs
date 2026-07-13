@@ -20,6 +20,7 @@ use crate::inspect::Inspect;
 use crate::into_stream::IntoStream;
 use crate::map::Map;
 use crate::merge::Merge;
+use crate::next::Next;
 use crate::nth::Nth;
 use crate::peekable::Peekable;
 use crate::position::Position;
@@ -54,6 +55,24 @@ pub trait PipelineExt: Pipeline + Sized {
     /// pipeline is exhausted.
     fn drain(self) -> Drain<Self> {
         Drain::new(self)
+    }
+
+    /// Resolve to the pipeline's next item (`Some(item)`), or `None` once it is
+    /// exhausted — the manual, one-item-at-a-time consumer.
+    ///
+    /// This is the [`Pipeline`] analogue of
+    /// [`futures::StreamExt::next`](futures_util::StreamExt::next), for when the
+    /// bulk terminals (`collect`, `fold`, `drain`, …) are too coarse. Unlike the
+    /// low-level [`Pipeline::next`], it upholds the `poll`-then-`next` calling
+    /// convention for you, so it never mistakes "no item yet" for end-of-stream.
+    ///
+    /// Requires the pipeline to be [`Unpin`]; [`boxed`](Self::boxed) a non-`Unpin`
+    /// pipeline first. See [`Next`].
+    fn next(&mut self) -> Next<'_, Self>
+    where
+        Self: Unpin,
+    {
+        Next::new(self)
     }
 
     /// Erase the concrete pipeline type behind a heap allocation, requiring
