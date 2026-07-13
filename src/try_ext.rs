@@ -271,13 +271,16 @@ pub trait TryPipelineExt: TryPipeline + Sized {
         self.try_fold((), move |(), item| func(item))
     }
 
-    /// Collect the `Ok` values into a [`Vec`], short-circuiting and returning
-    /// `Err` on the first error.
-    fn try_collect(self) -> impl Future<Output = Result<Vec<Self::Ok>, Self::Error>> {
-        let cap = self.size_hint().0;
-        self.try_fold(Vec::with_capacity(cap), |mut v, item| {
-            v.push(item);
-            Ok(v)
+    /// Collect the `Ok` values into any [`Default`] + [`Extend`] collection
+    /// (e.g. a [`Vec`]), short-circuiting and returning `Err` on the first
+    /// error. The collection type is usually inferred; annotate it
+    /// (`.try_collect::<Vec<_>>()`) when it is not.
+    fn try_collect<C: Default + Extend<Self::Ok>>(
+        self,
+    ) -> impl Future<Output = Result<C, Self::Error>> {
+        self.try_fold(C::default(), |mut c, item| {
+            c.extend(std::iter::once(item));
+            Ok(c)
         })
     }
 

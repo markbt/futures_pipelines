@@ -5,14 +5,14 @@ use std::cmp::Reverse;
 
 #[tokio::test(start_paused = true)]
 async fn unzip_pairs() {
-    let (lefts, rights) = iter([(1, 'a'), (2, 'b'), (3, 'c')]).unzip().await;
+    let (lefts, rights): (Vec<_>, Vec<_>) = iter([(1, 'a'), (2, 'b'), (3, 'c')]).unzip().await;
     assert_eq!(lefts, vec![1, 2, 3]);
     assert_eq!(rights, vec!['a', 'b', 'c']);
 }
 
 #[tokio::test(start_paused = true)]
 async fn unzip_empty() {
-    let (lefts, rights) = iter([] as [(i32, i32); 0]).unzip().await;
+    let (lefts, rights): (Vec<_>, Vec<_>) = iter([] as [(i32, i32); 0]).unzip().await;
     assert_eq!(lefts, Vec::<i32>::new());
     assert_eq!(rights, Vec::<i32>::new());
 }

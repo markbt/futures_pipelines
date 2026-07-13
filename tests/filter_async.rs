@@ -11,7 +11,7 @@ async fn filter_async_keeps_matching() {
             let keep = x % 2 == 0;
             async move { keep }
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![2, 4, 6]);
 }
@@ -20,7 +20,7 @@ async fn filter_async_keeps_matching() {
 async fn filter_async_none_match() {
     let result = iter(1..=5)
         .filter_async(|_x: &i32| async move { false })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }
@@ -29,7 +29,7 @@ async fn filter_async_none_match() {
 async fn filter_async_empty_source() {
     let result = iter(0..0)
         .filter_async(|_x: &i32| async move { true })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }
@@ -73,7 +73,7 @@ async fn upstream_buffered_stays_timely_through_filter_async() {
 async fn filter_map_async_transforms_and_filters() {
     let result = iter(1..=5)
         .filter_map_async(|x: i32| async move { (x % 2 == 0).then_some(x * 10) })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![20, 40]);
 }
@@ -82,7 +82,7 @@ async fn filter_map_async_transforms_and_filters() {
 async fn filter_map_async_all_none() {
     let result = iter(1..=3)
         .filter_map_async(|_x: i32| async move { Option::<i32>::None })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }
@@ -91,7 +91,7 @@ async fn filter_map_async_all_none() {
 async fn filter_map_async_empty_source() {
     let result = iter(0..0)
         .filter_map_async(|x: i32| async move { Some(x) })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }

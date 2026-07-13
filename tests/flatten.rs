@@ -9,7 +9,7 @@ use tokio::time::Instant;
 async fn flatten_basic() {
     let result = iter([iter(vec![1i32, 2, 3]), iter(vec![4, 5]), iter(vec![6])])
         .flatten()
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![1, 2, 3, 4, 5, 6]);
 }
@@ -18,7 +18,7 @@ async fn flatten_basic() {
 async fn flatten_empty_outer() {
     let result = iter([] as [futures_pipelines::Iter<std::vec::IntoIter<i32>>; 0])
         .flatten()
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }
@@ -26,9 +26,9 @@ async fn flatten_empty_outer() {
 #[tokio::test(start_paused = true)]
 async fn flatten_empty_inner() {
     // Inner pipelines are non-empty in the outer, but each has no items.
-    let result: Vec<i32> = iter([iter(vec![]), iter(vec![]), iter(vec![])])
+    let result: Vec<i32> = iter([iter(Vec::<i32>::new()), iter(Vec::new()), iter(Vec::new())])
         .flatten()
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }
@@ -43,7 +43,7 @@ async fn flatten_mixed_empty_and_nonempty() {
         iter(vec![]),
     ])
     .flatten()
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     assert_eq!(result, vec![1, 2, 3]);
 }
@@ -61,7 +61,7 @@ async fn flatten_with_async_inner() {
         iter(vec![30u64, 40]).then_buffered(2, sleep_id),
     ])
     .flatten()
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     assert_eq!(result, vec![10, 20, 30, 40]);
 }
@@ -72,7 +72,7 @@ async fn flatten_with_async_inner() {
 async fn flatten_buffered_delivers_all() {
     let mut result = iter([iter(vec![1i32, 2, 3]), iter(vec![4, 5]), iter(vec![6])])
         .flatten_buffered(3)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     result.sort_unstable();
     assert_eq!(result, vec![1, 2, 3, 4, 5, 6]);
@@ -90,7 +90,7 @@ async fn flatten_buffered_concurrent_async() {
                 v
             })
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     result.sort_unstable();
     assert_eq!(result, vec![0, 1, 2, 3]);
@@ -108,7 +108,7 @@ async fn flatten_buffered_concurrent_async() {
 async fn flat_map_buffered_basic() {
     let mut result = iter(1i32..=4)
         .flat_map_buffered(4, |x| iter(vec![x, x * 10]))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     result.sort_unstable();
     assert_eq!(result, vec![1, 2, 3, 4, 10, 20, 30, 40]);
@@ -118,7 +118,7 @@ async fn flat_map_buffered_basic() {
 async fn flat_map_buffered_empty_source() {
     let result = iter([] as [i32; 0])
         .flat_map_buffered(4, |x| iter(vec![x, x * 10]))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }

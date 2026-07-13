@@ -7,7 +7,7 @@ use std::vec::IntoIter;
 
 #[tokio::test(start_paused = true)]
 async fn merge_yields_both_sides() {
-    let mut result = iter(1..=3).merge(iter(10..=12)).collect().await;
+    let mut result = iter(1..=3).merge(iter(10..=12)).collect::<Vec<_>>().await;
     result.sort();
     assert_eq!(result, vec![1, 2, 3, 10, 11, 12]);
 }
@@ -17,32 +17,36 @@ async fn merge_heterogeneous_types_no_boxing() {
     // Two different concrete pipeline types with the same Item.
     let a = iter(1..=3).map(|x| x * 10); // Map<Iter<..>>
     let b = iter(1..=2).filter(|x| *x > 0); // Filter<Iter<..>>
-    let mut result = a.merge(b).collect().await;
+    let mut result = a.merge(b).collect::<Vec<_>>().await;
     result.sort();
     assert_eq!(result, vec![1, 2, 10, 20, 30]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn merge_one_side_empty() {
-    let mut left = iter(1..=3).merge(iter(0..0)).collect().await;
+    let mut left = iter(1..=3).merge(iter(0..0)).collect::<Vec<_>>().await;
     left.sort();
     assert_eq!(left, vec![1, 2, 3]);
 
-    let mut right = iter(0..0).merge(iter(4..=6)).collect().await;
+    let mut right = iter(0..0).merge(iter(4..=6)).collect::<Vec<_>>().await;
     right.sort();
     assert_eq!(right, vec![4, 5, 6]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn merge_both_empty() {
-    let result: Vec<i32> = iter(0..0).merge(iter(0..0)).collect().await;
+    let result: Vec<i32> = iter(0..0).merge(iter(0..0)).collect::<Vec<_>>().await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
 // A long first side must not starve the second within the drain loop.
 #[tokio::test(start_paused = true)]
 async fn merge_interleaves_fairly() {
-    let result = iter(0..100).merge(iter(1000..1010)).take(8).collect().await;
+    let result = iter(0..100)
+        .merge(iter(1000..1010))
+        .take(8)
+        .collect::<Vec<_>>()
+        .await;
     assert!(
         result.iter().any(|&x| x < 1000),
         "first side missing: {result:?}"
@@ -93,7 +97,7 @@ async fn buffered_side_stays_timely_through_merge() {
 #[tokio::test(start_paused = true)]
 async fn merge_all_interleaves_many() {
     let ps = vec![iter(vec![1, 2]), iter(vec![3, 4]), iter(vec![5, 6])];
-    let mut result = merge_all(ps).collect().await;
+    let mut result = merge_all(ps).collect::<Vec<_>>().await;
     result.sort();
     assert_eq!(result, vec![1, 2, 3, 4, 5, 6]);
 }
@@ -101,13 +105,13 @@ async fn merge_all_interleaves_many() {
 #[tokio::test(start_paused = true)]
 async fn merge_all_single_passthrough() {
     let ps = vec![iter(vec![1, 2, 3])];
-    let result = merge_all(ps).collect().await;
+    let result = merge_all(ps).collect::<Vec<_>>().await;
     assert_eq!(result, vec![1, 2, 3]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn merge_all_empty() {
     let ps: Vec<Iter<IntoIter<i32>>> = vec![];
-    let result: Vec<i32> = merge_all(ps).collect().await;
+    let result: Vec<i32> = merge_all(ps).collect::<Vec<_>>().await;
     assert_eq!(result, Vec::<i32>::new());
 }

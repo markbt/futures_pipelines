@@ -11,7 +11,7 @@ async fn empty_source_yields_nothing() {
             tokio::time::sleep(Duration::from_millis(10)).await;
             v
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<usize>::new());
 }
@@ -25,7 +25,7 @@ async fn delivers_all_items() {
             tokio::time::sleep(Duration::from_millis(50 * (v as u64 + 1))).await;
             v
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     result.sort_unstable();
     assert_eq!(result, vec![0, 1, 2, 3, 4]);
@@ -42,7 +42,7 @@ async fn yields_in_completion_order() {
             tokio::time::sleep(Duration::from_millis(ms)).await;
             idx
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![3, 1, 2, 0]);
 }

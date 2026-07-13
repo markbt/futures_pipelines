@@ -50,7 +50,7 @@ async fn run_pipeline() -> Vec<(u64, Duration)> {
             sleep(consumer_delay(v)).await;
             (v, late)
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await
 }
 
@@ -68,7 +68,7 @@ async fn run_stream() -> Vec<(u64, Duration)> {
             sleep(consumer_delay(v)).await;
             (v, late)
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await
 }
 

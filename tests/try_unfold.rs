@@ -6,7 +6,7 @@ async fn try_unfold_generates_finite_ok_sequence() {
     let result = try_unfold(0u32, |n| async move {
         Ok::<_, &str>((n < 4).then_some((n, n + 1)))
     })
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     assert_eq!(result, vec![Ok(0), Ok(1), Ok(2), Ok(3)]);
 }
@@ -20,7 +20,7 @@ async fn try_unfold_error_surfaces_then_ends() {
             Ok(Some((n, n + 1)))
         }
     })
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     // Ok(0), Ok(1), then n == 2 -> Err, then done.
     assert_eq!(result, vec![Ok(0), Ok(1), Err("boom")]);
@@ -35,7 +35,7 @@ async fn try_unfold_with_try_collect_short_circuits() {
             Ok(Some((n, n + 1)))
         }
     })
-    .try_collect()
+    .try_collect::<Vec<_>>()
     .await;
     assert_eq!(result, Err("boom"));
 }
@@ -50,7 +50,7 @@ async fn try_unfold_future_may_await() {
             Ok(None)
         }
     })
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     assert_eq!(result, vec![Ok(0), Ok(10), Ok(20)]);
 }
@@ -61,7 +61,7 @@ async fn try_unfold_empty() {
         0u32,
         |_| async move { Ok::<Option<(u32, u32)>, &str>(None) },
     )
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     assert_eq!(result, Vec::<Result<u32, &str>>::new());
 }

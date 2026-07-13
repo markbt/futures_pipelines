@@ -12,7 +12,7 @@ async fn cycle_composes_with_a_mapped_filtered_chain() {
         .filter(|x| x % 2 == 0)
         .cycle()
         .take(5)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(out, vec![2, 2, 2, 2, 2]);
 }
@@ -24,7 +24,7 @@ async fn cycle_over_a_multi_adaptor_chain_repeats_in_order() {
         .enumerate()
         .cycle()
         .take(7)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(
         out,
@@ -38,6 +38,6 @@ async fn clone_yields_an_independent_pipeline() {
     let a = base.clone();
     let b = base;
     // Driving the clone does not affect the original; both produce the full run.
-    assert_eq!(a.collect().await, vec![2, 4, 6]);
-    assert_eq!(b.collect().await, vec![2, 4, 6]);
+    assert_eq!(a.collect::<Vec<_>>().await, vec![2, 4, 6]);
+    assert_eq!(b.collect::<Vec<_>>().await, vec![2, 4, 6]);
 }

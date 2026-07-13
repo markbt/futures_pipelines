@@ -71,7 +71,7 @@ async fn and_then_buffered_error_kept_in_position_siblings_on_time() {
                 item.map(|(v, _)| v)
             }
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
 
     assert_eq!(result, vec![Ok(1), Ok(2), Err("boom"), Ok(4), Ok(5)]);
@@ -87,7 +87,7 @@ async fn and_then_buffered_unordered_completeness() {
             tokio::time::sleep(Duration::from_millis(10 * (7 - v))).await;
             Ok::<_, &str>(v * 10)
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     result.sort();
     assert_eq!(result, vec![Ok(10), Ok(20), Ok(30), Ok(40), Ok(50), Ok(60)]);
@@ -98,7 +98,7 @@ async fn and_then_buffered_unordered_passes_errors() {
     let src: Vec<Result<i32, &str>> = vec![Ok(1), Err("e"), Ok(3)];
     let mut result = iter(src)
         .and_then_buffered_unordered(3, |v| async move { Ok::<i32, &str>(v * 10) })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     result.sort();
     // Ord on Result puts all Ok before Err.
@@ -110,7 +110,7 @@ async fn and_then_buffered_empty_source() {
     let src: Vec<Result<i32, &str>> = vec![];
     let result = iter(src)
         .and_then_buffered(4, |v| async move { Ok::<i32, &str>(v) })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<Result<i32, &str>>::new());
 }
@@ -120,7 +120,7 @@ async fn and_then_buffered_unordered_empty_source() {
     let src: Vec<Result<i32, &str>> = vec![];
     let result = iter(src)
         .and_then_buffered_unordered(4, |v| async move { Ok::<i32, &str>(v) })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<Result<i32, &str>>::new());
 }
@@ -168,7 +168,7 @@ async fn stream_try_buffered_exhibits_lateness() {
                 Ok(v)
             }
         })
-        .try_collect()
+        .try_collect::<Vec<_>>()
         .await
         .unwrap();
 

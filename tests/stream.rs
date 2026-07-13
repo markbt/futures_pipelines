@@ -29,7 +29,7 @@ async fn stream_buffered_then_ordering() {
                 v
             }
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
 
     assert_eq!(results, (1u64..=8).collect::<Vec<_>>());

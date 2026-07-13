@@ -29,7 +29,10 @@ async fn collect_bounded<P: Pipeline>(pipeline: P, max_polls: usize) -> Vec<P::I
 
 #[tokio::test(start_paused = true)]
 async fn flat_map_yields_all_items() {
-    let result = iter(1i32..=3).flat_map(|x| [x, x * 10]).collect().await;
+    let result = iter(1i32..=3)
+        .flat_map(|x| [x, x * 10])
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, vec![1, 10, 2, 20, 3, 30]);
 }
 
@@ -38,7 +41,7 @@ async fn flat_map_preserves_inner_order() {
     // Items within each inner iterator must arrive in order.
     let result = iter(0u32..3)
         .flat_map(|x| x * 10..x * 10 + 4)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![0, 1, 2, 3, 10, 11, 12, 13, 20, 21, 22, 23]);
 }
@@ -48,14 +51,17 @@ async fn flat_map_with_some_empty_inner() {
     // Source items that map to empty iterators must be skipped silently.
     let result = iter(0i32..=4)
         .flat_map(|x| if x % 2 == 0 { vec![x] } else { vec![] })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![0, 2, 4]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn flat_map_all_empty_inner() {
-    let result = iter(1..=3).flat_map(|_| Vec::<i32>::new()).collect().await;
+    let result = iter(1..=3)
+        .flat_map(|_| Vec::<i32>::new())
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
@@ -63,14 +69,14 @@ async fn flat_map_all_empty_inner() {
 async fn flat_map_empty_source() {
     let result = iter([] as [i32; 0])
         .flat_map(|x| [x, x + 1])
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
 #[tokio::test(start_paused = true)]
 async fn flat_map_single_item_single_expansion() {
-    let result = iter([42i32]).flat_map(|x| [x]).collect().await;
+    let result = iter([42i32]).flat_map(|x| [x]).collect::<Vec<_>>().await;
     assert_eq!(result, vec![42]);
 }
 
@@ -78,7 +84,7 @@ async fn flat_map_single_item_single_expansion() {
 async fn flat_map_with_string_expansion() {
     let result = iter(["hello world", "foo bar"])
         .flat_map(|s| s.split_whitespace().map(str::to_owned))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec!["hello", "world", "foo", "bar"]);
 }
@@ -92,7 +98,7 @@ async fn flat_map_with_async_inner() {
             x
         })
         .flat_map(|x| [x, x * 10])
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![1, 10, 2, 20, 3, 30, 4, 40]);
 }

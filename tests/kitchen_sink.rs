@@ -38,7 +38,7 @@ async fn sync_chain_matches_iterator_reference() {
         .map(|(_, x, _)| x)
         .chunks(3)
         .flat_map(|chunk| chunk.into_iter())
-        .collect()
+        .collect::<Vec<_>>()
         .await;
 
     let reference: Vec<i32> = input
@@ -72,7 +72,7 @@ async fn sync_chain_empty_source() {
         .map(|(_, x, _)| x)
         .chunks(3)
         .flat_map(|chunk| chunk.into_iter())
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }
@@ -197,7 +197,10 @@ async fn try_pipeline_bridges_to_and_from_try_stream_for_free() {
     let try_stream = iter(src).map_ok(|x| x * 10).into_stream().map_ok(|x| x + 1);
 
     // from_stream() turns it back into a TryPipeline; our map_ok applies again.
-    let result: Vec<Result<i32, &str>> = from_stream(try_stream).map_ok(|x| x * 2).collect().await;
+    let result: Vec<Result<i32, &str>> = from_stream(try_stream)
+        .map_ok(|x| x * 2)
+        .collect::<Vec<_>>()
+        .await;
 
     assert_eq!(result, vec![Ok(22), Ok(42), Err("e"), Ok(82)]);
 }
@@ -208,7 +211,10 @@ async fn try_pipeline_bridges_to_and_from_try_stream_for_free() {
 async fn stream_bridge_round_trip_preserves_data() {
     let bridged = iter(1..=10).map(|x| x * 2).into_stream().map(|x| x + 1); // a real futures::StreamExt::map, proving it's a genuine Stream
 
-    let result: Vec<i32> = from_stream(bridged).filter(|x| x % 2 == 0).collect().await;
+    let result: Vec<i32> = from_stream(bridged)
+        .filter(|x| x % 2 == 0)
+        .collect::<Vec<_>>()
+        .await;
 
     let reference: Vec<i32> = (1..=10)
         .map(|x| x * 2)
@@ -229,7 +235,7 @@ async fn stream_bridge_round_trip_tokio_spawned_preserves_data() {
 
     let result: Vec<i32> = futures_pipelines::tokio::from_stream_spawned(bridged, 4)
         .filter(|x| x % 2 == 0)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
 
     let reference: Vec<i32> = (1..=10)
@@ -321,20 +327,23 @@ fn make_pipeline_either(use_sync_chain: bool) -> impl Pipeline<Item = u64> {
 #[tokio::test(start_paused = true)]
 async fn boxed_erases_real_multi_stage_chains() {
     assert_eq!(
-        make_pipeline_boxed(true).collect().await,
+        make_pipeline_boxed(true).collect::<Vec<_>>().await,
         vec![2, 4, 8, 10, 14]
     );
-    assert_eq!(make_pipeline_boxed(false).collect().await, vec![11, 13, 15]);
+    assert_eq!(
+        make_pipeline_boxed(false).collect::<Vec<_>>().await,
+        vec![11, 13, 15]
+    );
 }
 
 #[tokio::test(start_paused = true)]
 async fn either_erases_real_multi_stage_chains() {
     assert_eq!(
-        make_pipeline_either(true).collect().await,
+        make_pipeline_either(true).collect::<Vec<_>>().await,
         vec![2, 4, 8, 10, 14]
     );
     assert_eq!(
-        make_pipeline_either(false).collect().await,
+        make_pipeline_either(false).collect::<Vec<_>>().await,
         vec![11, 13, 15]
     );
 }

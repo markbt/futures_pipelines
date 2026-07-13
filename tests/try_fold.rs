@@ -65,20 +65,20 @@ async fn try_for_each_all_ok() {
 #[tokio::test(start_paused = true)]
 async fn try_collect_gathers_ok() {
     let src: Vec<Result<i32, &str>> = vec![Ok(1), Ok(2), Ok(3)];
-    let result: Result<Vec<i32>, &str> = iter(src).try_collect().await;
+    let result: Result<Vec<i32>, &str> = iter(src).try_collect::<Vec<_>>().await;
     assert_eq!(result, Ok(vec![1, 2, 3]));
 }
 
 #[tokio::test(start_paused = true)]
 async fn try_collect_short_circuits_on_error() {
     let src: Vec<Result<i32, &str>> = vec![Ok(1), Err("boom"), Ok(3)];
-    let result: Result<Vec<i32>, &str> = iter(src).try_collect().await;
+    let result: Result<Vec<i32>, &str> = iter(src).try_collect::<Vec<_>>().await;
     assert_eq!(result, Err("boom"));
 }
 
 #[tokio::test(start_paused = true)]
 async fn try_collect_empty_source() {
     let src: Vec<Result<i32, &str>> = vec![];
-    let result: Result<Vec<i32>, &str> = iter(src).try_collect().await;
+    let result: Result<Vec<i32>, &str> = iter(src).try_collect::<Vec<_>>().await;
     assert_eq!(result, Ok(vec![]));
 }

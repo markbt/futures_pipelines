@@ -294,7 +294,7 @@ fn prop_try_collect_matches_result_from_iterator(input: SmallVec) -> TestResult 
 
     let results_for_pipeline = results.clone();
     let pipeline_result: Result<Vec<i32>, i32> =
-        common::run_paused(async move { iter(results_for_pipeline).try_collect().await });
+        common::run_paused(async move { iter(results_for_pipeline).try_collect::<Vec<_>>().await });
 
     TestResult::from_bool(pipeline_result == reference)
 }

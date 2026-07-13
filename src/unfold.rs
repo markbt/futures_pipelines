@@ -38,7 +38,7 @@ where
 /// use futures_pipelines::{unfold, PipelineExt};
 /// # #[tokio::main] async fn main() {
 /// // Yield 0, 1, 2, 3, 4.
-/// let items = unfold(0u32, |n| async move {
+/// let items: Vec<u32> = unfold(0u32, |n| async move {
 ///     if n < 5 { Some((n, n + 1)) } else { None }
 /// })
 /// .collect()

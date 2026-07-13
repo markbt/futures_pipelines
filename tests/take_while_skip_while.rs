@@ -15,7 +15,7 @@ async fn take_while_with_buffered_inner_delivers_correct_prefix() {
             x
         })
         .take_while(|x| *x < 4)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![1, 2, 3]);
 }
@@ -35,7 +35,7 @@ async fn scan_with_buffered_inner_terminates_correctly() {
                 Some(*acc)
             }
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     // acc: 1→1, 2→3, 3→6, 4 would push to 10 > 6 → terminates
     assert_eq!(result, vec![1, 3, 6]);
@@ -49,7 +49,7 @@ async fn fuse_with_buffered_inner_delivers_all_items() {
             x
         })
         .fuse()
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
 }
@@ -58,25 +58,34 @@ async fn fuse_with_buffered_inner_delivers_all_items() {
 
 #[tokio::test(start_paused = true)]
 async fn take_while_yields_prefix() {
-    let result = iter(1..=5).take_while(|x| *x < 4).collect().await;
+    let result = iter(1..=5).take_while(|x| *x < 4).collect::<Vec<_>>().await;
     assert_eq!(result, vec![1, 2, 3]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn take_while_all_match() {
-    let result = iter(1..=5).take_while(|x| *x < 10).collect().await;
+    let result = iter(1..=5)
+        .take_while(|x| *x < 10)
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn take_while_none_match() {
-    let result = iter(1..=5).take_while(|x| *x > 10).collect().await;
+    let result = iter(1..=5)
+        .take_while(|x| *x > 10)
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
 #[tokio::test(start_paused = true)]
 async fn take_while_empty_source() {
-    let result = iter(0..0i32).take_while(|x| *x < 4).collect().await;
+    let result = iter(0..0i32)
+        .take_while(|x| *x < 4)
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
@@ -87,7 +96,7 @@ async fn take_while_stops_after_first_failure() {
     let result = iter([1, 2, 5, 3, 4])
         .inspect(|x| seen.push(*x))
         .take_while(|x| *x < 4)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![1, 2]);
     assert_eq!(seen, vec![1, 2, 5]); // 5 is seen (and dropped), 3 and 4 are not
@@ -97,32 +106,44 @@ async fn take_while_stops_after_first_failure() {
 
 #[tokio::test(start_paused = true)]
 async fn skip_while_drops_prefix() {
-    let result = iter(1..=5).skip_while(|x| *x < 4).collect().await;
+    let result = iter(1..=5).skip_while(|x| *x < 4).collect::<Vec<_>>().await;
     assert_eq!(result, vec![4, 5]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn skip_while_all_skipped() {
-    let result = iter(1..=5).skip_while(|x| *x < 10).collect().await;
+    let result = iter(1..=5)
+        .skip_while(|x| *x < 10)
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
 #[tokio::test(start_paused = true)]
 async fn skip_while_none_skipped() {
-    let result = iter(1..=5).skip_while(|x| *x > 10).collect().await;
+    let result = iter(1..=5)
+        .skip_while(|x| *x > 10)
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn skip_while_empty_source() {
-    let result = iter(0..0i32).skip_while(|x| *x < 4).collect().await;
+    let result = iter(0..0i32)
+        .skip_while(|x| *x < 4)
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
 #[tokio::test(start_paused = true)]
 async fn skip_while_yields_rest_even_if_they_would_match() {
     // After predicate fails once, remaining items pass through unconditionally.
-    let result = iter([1, 2, 5, 3, 4]).skip_while(|x| *x < 4).collect().await;
+    let result = iter([1, 2, 5, 3, 4])
+        .skip_while(|x| *x < 4)
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, vec![5, 3, 4]);
 }
 
@@ -135,7 +156,7 @@ async fn scan_running_sum() {
             *acc += x;
             Some(*acc)
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![1, 3, 6, 10, 15]);
 }
@@ -151,7 +172,7 @@ async fn scan_terminates_on_none() {
                 Some(*acc)
             }
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![1, 3, 6, 10]);
 }
@@ -163,7 +184,7 @@ async fn scan_empty_source() {
             *acc += x;
             Some(*acc)
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }
@@ -172,12 +193,12 @@ async fn scan_empty_source() {
 
 #[tokio::test(start_paused = true)]
 async fn fuse_passes_items_through() {
-    let result = iter(1..=5).fuse().collect().await;
+    let result = iter(1..=5).fuse().collect::<Vec<_>>().await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn fuse_empty_source() {
-    let result = iter(0..0i32).fuse().collect().await;
+    let result = iter(0..0i32).fuse().collect::<Vec<_>>().await;
     assert_eq!(result, Vec::<i32>::new());
 }

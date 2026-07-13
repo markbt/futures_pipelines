@@ -8,13 +8,17 @@ use tokio::time::Instant;
 
 #[tokio::test(start_paused = true)]
 async fn into_stream_yields_all_items_in_order() {
-    let result: Vec<i32> = iter(1..=5).map(|x| x * 2).into_stream().collect().await;
+    let result: Vec<i32> = iter(1..=5)
+        .map(|x| x * 2)
+        .into_stream()
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, vec![2, 4, 6, 8, 10]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn into_stream_empty_source() {
-    let result: Vec<i32> = iter([] as [i32; 0]).into_stream().collect().await;
+    let result: Vec<i32> = iter([] as [i32; 0]).into_stream().collect::<Vec<_>>().await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
@@ -89,13 +93,15 @@ async fn into_stream_can_be_stalled_by_unsafe_stream_combinator_on_top() {
 
 #[tokio::test(start_paused = true)]
 async fn from_stream_yields_all_items_in_order() {
-    let result = from_stream(stream::iter(1..=5)).collect().await;
+    let result = from_stream(stream::iter(1..=5)).collect::<Vec<_>>().await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn from_stream_empty_source() {
-    let result = from_stream(stream::iter(Vec::<i32>::new())).collect().await;
+    let result = from_stream(stream::iter(Vec::<i32>::new()))
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
@@ -105,7 +111,7 @@ async fn from_stream_delivers_all_items_from_async_stream() {
         tokio::time::sleep(Duration::from_millis(10)).await;
         x
     }))
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
 }

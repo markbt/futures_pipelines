@@ -62,7 +62,7 @@ async fn main() {
     );
 
     // Flatten the pages into one item stream and collect them.
-    let collected: Result<Vec<u32>, String> = items.try_collect().await;
+    let collected: Result<Vec<u32>, String> = items.try_collect::<Vec<_>>().await;
     match &collected {
         Ok(v) => println!("collected {} items: {v:?}", v.len()),
         Err(e) => println!("failed after partial fetch: {e}"),

@@ -46,7 +46,7 @@ async fn main() {
         })
         .map_ok(|n| n + 1)
         .inspect_ok(|n| println!("  processed Ok({n})"))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     println!("  => {all:?}\n");
 
@@ -62,7 +62,7 @@ async fn main() {
         })
         .map_ok(|n| n + 1)
         .inspect_ok(|n| println!("  processed Ok({n})"))
-        .try_collect()
+        .try_collect::<Vec<_>>()
         .await;
     println!("  => {collected:?}");
 }

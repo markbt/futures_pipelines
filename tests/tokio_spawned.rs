@@ -12,14 +12,17 @@ async fn into_stream_spawned_yields_all_items_in_order() {
     let result: Vec<i32> = iter(1..=5)
         .map(|x| x * 2)
         .into_stream_spawned(4)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![2, 4, 6, 8, 10]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn into_stream_spawned_empty_source() {
-    let result: Vec<i32> = iter([] as [i32; 0]).into_stream_spawned(4).collect().await;
+    let result: Vec<i32> = iter([] as [i32; 0])
+        .into_stream_spawned(4)
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
@@ -63,14 +66,16 @@ async fn into_stream_spawned_not_stalled_by_unsafe_stream_combinator_on_top() {
 
 #[tokio::test(start_paused = true)]
 async fn from_stream_spawned_yields_all_items_in_order() {
-    let result = from_stream_spawned(stream::iter(1..=5), 4).collect().await;
+    let result = from_stream_spawned(stream::iter(1..=5), 4)
+        .collect::<Vec<_>>()
+        .await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn from_stream_spawned_empty_source() {
     let result = from_stream_spawned(stream::iter(Vec::<i32>::new()), 4)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<i32>::new());
 }
@@ -105,6 +110,6 @@ async fn from_stream_spawned_drains_independently_of_consumption() {
          even though the pipeline was never polled"
     );
 
-    let result = pipeline.collect().await;
+    let result = pipeline.collect::<Vec<_>>().await;
     assert_eq!(result, vec![1, 2, 3]);
 }

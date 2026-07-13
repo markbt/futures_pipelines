@@ -4,7 +4,7 @@ use std::time::Duration;
 #[tokio::test(start_paused = true)]
 async fn unfold_generates_finite_sequence() {
     let result = unfold(0u32, |n| async move { (n < 5).then_some((n, n + 1)) })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![0, 1, 2, 3, 4]);
 }
@@ -20,7 +20,7 @@ async fn unfold_threads_state() {
             Some((acc, (i + 1, acc)))
         }
     })
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     assert_eq!(result, vec![1, 3, 6, 10]);
 }
@@ -35,7 +35,7 @@ async fn unfold_future_may_await() {
             None
         }
     })
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     assert_eq!(result, vec![0, 10, 20]);
 }
@@ -44,7 +44,7 @@ async fn unfold_future_may_await() {
 async fn unfold_infinite_with_take() {
     let result = unfold(0u64, |n| async move { Some((n, n + 1)) })
         .take(4)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![0, 1, 2, 3]);
 }
@@ -52,7 +52,7 @@ async fn unfold_infinite_with_take() {
 #[tokio::test(start_paused = true)]
 async fn unfold_empty() {
     let result = unfold(0u32, |_| async move { Option::<(u32, u32)>::None })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<u32>::new());
 }

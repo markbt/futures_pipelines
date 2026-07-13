@@ -9,7 +9,7 @@ use std::time::Duration;
 async fn then_empty_source() {
     let result = iter([] as [u64; 0])
         .then(|x| async move { x * 2 })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<u64>::new());
 }
@@ -23,7 +23,7 @@ async fn then_buffered_empty_source() {
             tokio::time::sleep(Duration::from_millis(10)).await;
             x
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<u64>::new());
 }

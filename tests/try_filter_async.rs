@@ -12,7 +12,7 @@ async fn try_filter_async_keeps_matching_ok_passes_err() {
             let keep = *x % 2 == 0;
             async move { keep }
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![Ok(2), Err("e"), Ok(4)]);
 }
@@ -22,7 +22,7 @@ async fn try_filter_async_all_rejected_keeps_errors() {
     let src: Vec<Result<i32, &str>> = vec![Ok(1), Err("e"), Ok(3)];
     let result = iter(src)
         .try_filter_async(|_x: &i32| async move { false })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![Err("e")]);
 }
@@ -32,7 +32,7 @@ async fn try_filter_async_empty_source() {
     let src: Vec<Result<i32, &str>> = vec![];
     let result = iter(src)
         .try_filter_async(|_x: &i32| async move { true })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<Result<i32, &str>>::new());
 }
@@ -89,7 +89,7 @@ async fn try_filter_map_async_transforms_filters_and_passes_err() {
                 Ok(None)
             }
         })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     // Ok(1)->drop, Ok(2)->Ok(20), Err("e")->pass, Ok(3)->Err("three").
     assert_eq!(result, vec![Ok(20), Err("e"), Err("three")]);
@@ -100,7 +100,7 @@ async fn try_filter_map_async_all_none_keeps_errors() {
     let src: Vec<Result<i32, &str>> = vec![Ok(1), Err("e"), Ok(3)];
     let result = iter(src)
         .try_filter_map_async(|_x: i32| async move { Ok::<Option<i32>, &str>(None) })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![Err("e")]);
 }
@@ -110,7 +110,7 @@ async fn try_filter_map_async_empty_source() {
     let src: Vec<Result<i32, &str>> = vec![];
     let result = iter(src)
         .try_filter_map_async(|x: i32| async move { Ok::<Option<i32>, &str>(Some(x)) })
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<Result<i32, &str>>::new());
 }

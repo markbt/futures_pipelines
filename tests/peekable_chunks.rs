@@ -32,13 +32,13 @@ async fn collect_bounded<P: Pipeline>(pipeline: P, max_polls: usize) -> Vec<P::I
 
 #[tokio::test(start_paused = true)]
 async fn peekable_collects_all_items() {
-    let result = iter(1..=5).peekable().collect().await;
+    let result = iter(1..=5).peekable().collect::<Vec<_>>().await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn peekable_empty_source() {
-    let result = iter(0..0i32).peekable().collect().await;
+    let result = iter(0..0i32).peekable().collect::<Vec<_>>().await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
@@ -119,31 +119,31 @@ async fn peekable_does_not_busy_loop_behind_slow_then() {
 
 #[tokio::test(start_paused = true)]
 async fn chunks_exact_division() {
-    let result = iter(1..=6).chunks(3).collect().await;
+    let result = iter(1..=6).chunks(3).collect::<Vec<_>>().await;
     assert_eq!(result, vec![vec![1, 2, 3], vec![4, 5, 6]]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn chunks_partial_last_chunk() {
-    let result = iter(1..=7).chunks(3).collect().await;
+    let result = iter(1..=7).chunks(3).collect::<Vec<_>>().await;
     assert_eq!(result, vec![vec![1, 2, 3], vec![4, 5, 6], vec![7]]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn chunks_size_larger_than_source() {
-    let result = iter(1..=3).chunks(10).collect().await;
+    let result = iter(1..=3).chunks(10).collect::<Vec<_>>().await;
     assert_eq!(result, vec![vec![1, 2, 3]]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn chunks_size_one() {
-    let result = iter(1..=4).chunks(1).collect().await;
+    let result = iter(1..=4).chunks(1).collect::<Vec<_>>().await;
     assert_eq!(result, vec![vec![1], vec![2], vec![3], vec![4]]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn chunks_empty_source() {
-    let result = iter(0..0i32).chunks(3).collect().await;
+    let result = iter(0..0i32).chunks(3).collect::<Vec<_>>().await;
     assert_eq!(result, Vec::<Vec<i32>>::new());
 }
 
@@ -155,7 +155,7 @@ async fn chunks_with_async_inner() {
             x
         })
         .chunks(3)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![vec![1, 2, 3], vec![4, 5, 6], vec![7]]);
 }

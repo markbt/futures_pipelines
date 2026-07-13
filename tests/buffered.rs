@@ -6,7 +6,7 @@ use std::time::Duration;
 async fn buffered_preserves_order() {
     let result = iter((1u64..=5).map(|x| async move { x * 2 }))
         .buffered(3)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![2, 4, 6, 8, 10]);
 }
@@ -58,7 +58,7 @@ async fn buffered_unordered_completeness() {
         v * 10
     }))
     .buffered_unordered(3)
-    .collect()
+    .collect::<Vec<_>>()
     .await;
     result.sort();
     assert_eq!(result, vec![10, 20, 30, 40, 50, 60]);
@@ -68,7 +68,7 @@ async fn buffered_unordered_completeness() {
 async fn buffered_empty_source() {
     let result = iter((0..0u64).map(|x| async move { x }))
         .buffered(4)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<u64>::new());
 }
@@ -77,7 +77,7 @@ async fn buffered_empty_source() {
 async fn buffered_unordered_empty_source() {
     let result = iter((0..0u64).map(|x| async move { x }))
         .buffered_unordered(4)
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, Vec::<u64>::new());
 }

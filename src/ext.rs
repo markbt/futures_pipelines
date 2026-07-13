@@ -412,12 +412,17 @@ pub trait PipelineExt: Pipeline + Sized {
         self.fold(0usize, |n, _| n + 1)
     }
 
-    /// Collect all items into a [`Vec`].
-    fn collect(self) -> impl Future<Output = Vec<Self::Item>> {
-        let cap = self.size_hint().0;
-        self.fold(Vec::with_capacity(cap), |mut v, item| {
-            v.push(item);
-            v
+    /// Collect all items into any collection that implements
+    /// [`Default`] + [`Extend`], e.g. a [`Vec`], [`String`], or
+    /// [`HashMap`](std::collections::HashMap).
+    ///
+    /// The collection type is usually inferred from context; annotate it
+    /// (`.collect::<Vec<_>>()`) when it is not. The analogue of
+    /// [`futures::StreamExt::collect`](futures_util::StreamExt::collect).
+    fn collect<C: Default + Extend<Self::Item>>(self) -> impl Future<Output = C> {
+        self.fold(C::default(), |mut c, item| {
+            c.extend(std::iter::once(item));
+            c
         })
     }
 
@@ -536,20 +541,24 @@ pub trait PipelineExt: Pipeline + Sized {
         Nth::new(self, n)
     }
 
-    /// Split a pipeline of `(A, B)` pairs into `(Vec<A>, Vec<B>)`.
-    fn unzip<A, B>(self) -> impl Future<Output = (Vec<A>, Vec<B>)>
+    /// Split a pipeline of `(A, B)` pairs into two collections, each
+    /// [`Default`] + [`Extend`] (e.g. `(Vec<A>, Vec<B>)`).
+    ///
+    /// The collection types are usually inferred; annotate the binding
+    /// (`let (a, b): (Vec<_>, Vec<_>) = …`) when they are not. The analogue of
+    /// [`futures::StreamExt::unzip`](futures_util::StreamExt::unzip).
+    fn unzip<A, B, FromA, FromB>(self) -> impl Future<Output = (FromA, FromB)>
     where
         Self: Pipeline<Item = (A, B)>,
+        FromA: Default + Extend<A>,
+        FromB: Default + Extend<B>,
     {
-        // Both output vecs receive one item per pair, so the lower bound sizes
-        // them exactly.
-        let cap = self.size_hint().0;
         self.fold(
-            (Vec::with_capacity(cap), Vec::with_capacity(cap)),
-            |(mut va, mut vb), (a, b)| {
-                va.push(a);
-                vb.push(b);
-                (va, vb)
+            (FromA::default(), FromB::default()),
+            |(mut fa, mut fb), (a, b)| {
+                fa.extend(std::iter::once(a));
+                fb.extend(std::iter::once(b));
+                (fa, fb)
             },
         )
     }

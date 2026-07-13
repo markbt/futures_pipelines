@@ -19,7 +19,7 @@ async fn timeout_fast_source_never_errors() {
             x
         })
         .timeout(Duration::from_millis(50))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![Ok(1), Ok(2), Ok(3)]);
 }
@@ -34,7 +34,7 @@ async fn timeout_slow_gap_errors_then_resumes() {
             x
         })
         .timeout(Duration::from_millis(50))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
 
     let oks: Vec<i32> = result
@@ -52,7 +52,7 @@ async fn timeout_slow_gap_errors_then_resumes() {
 async fn timeout_empty_source_terminates_without_error() {
     let result: Vec<Result<i32, _>> = iter(Vec::<i32>::new())
         .timeout(Duration::from_millis(50))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert!(
         result.is_empty(),
@@ -67,7 +67,7 @@ async fn chunks_timeout_flushes_full_batches_at_max() {
     // A synchronous source fills batches instantly; the long window never fires.
     let result = iter(1..=5)
         .chunks_timeout(2, Duration::from_secs(10))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert_eq!(result, vec![vec![1, 2], vec![3, 4], vec![5]]);
 }
@@ -82,7 +82,7 @@ async fn chunks_timeout_flushes_partial_on_deadline() {
             x
         })
         .chunks_timeout(10, Duration::from_millis(50))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
 
     let flat: Vec<i32> = result.iter().flatten().copied().collect();
@@ -97,7 +97,7 @@ async fn chunks_timeout_flushes_partial_on_deadline() {
 async fn chunks_timeout_empty_source() {
     let result: Vec<Vec<i32>> = iter(Vec::<i32>::new())
         .chunks_timeout(3, Duration::from_millis(50))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert!(result.is_empty());
 }
@@ -166,7 +166,7 @@ async fn throttle_spaces_items_by_dur() {
 async fn throttle_empty_source() {
     let result: Vec<i32> = iter(Vec::<i32>::new())
         .throttle(Duration::from_millis(50))
-        .collect()
+        .collect::<Vec<_>>()
         .await;
     assert!(result.is_empty());
 }
@@ -208,6 +208,6 @@ async fn from_receiver_yields_sent_items_then_ends() {
         // tx dropped here: the channel closes and the pipeline ends.
     });
 
-    let result: Vec<i32> = from_receiver(rx).collect().await;
+    let result: Vec<i32> = from_receiver(rx).collect::<Vec<_>>().await;
     assert_eq!(result, vec![1, 2, 3]);
 }

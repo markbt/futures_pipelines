@@ -174,19 +174,19 @@ async fn count_empty() {
 
 #[tokio::test(start_paused = true)]
 async fn collect_all_items() {
-    let result = iter(1..=5).collect().await;
+    let result = iter(1..=5).collect::<Vec<_>>().await;
     assert_eq!(result, vec![1, 2, 3, 4, 5]);
 }
 
 #[tokio::test(start_paused = true)]
 async fn collect_empty() {
-    let result = iter(0..0i32).collect().await;
+    let result = iter(0..0i32).collect::<Vec<_>>().await;
     assert_eq!(result, Vec::<i32>::new());
 }
 
 #[tokio::test(start_paused = true)]
 async fn collect_preserves_order() {
-    let result = iter([10, 3, 7, 1, 4]).collect().await;
+    let result = iter([10, 3, 7, 1, 4]).collect::<Vec<_>>().await;
     assert_eq!(result, vec![10, 3, 7, 1, 4]);
 }
 
