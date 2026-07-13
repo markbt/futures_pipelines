@@ -1,6 +1,6 @@
 use crate::and_then::AndThen;
-use crate::and_then_buffered::AndThenBuffered;
-use crate::and_then_buffered_unordered::AndThenBufferedUnordered;
+use crate::and_then_buffered::{AndThenBuffered, TryBuffered};
+use crate::and_then_buffered_unordered::{AndThenBufferedUnordered, TryBufferedUnordered};
 use crate::err_into::ErrInto;
 use crate::inspect_err::InspectErr;
 use crate::inspect_ok::InspectOk;
@@ -15,8 +15,27 @@ use crate::try_flatten::TryFlatten;
 use crate::try_fold::TryFold;
 use crate::try_fold_async::TryFoldAsync;
 use crate::try_next::TryNext;
-use crate::TryPipeline;
+use crate::try_skip_while::TrySkipWhile;
+use crate::try_skip_while_async::TrySkipWhileAsync;
+use crate::try_take_while::TryTakeWhile;
+use crate::try_take_while_async::TryTakeWhileAsync;
+use crate::{iter, Either, Iter, Pipeline, PipelineExt, TryPipeline};
 use std::future::Future;
+use std::iter::Once;
+
+/// The per-item mapping used by [`TryPipelineExt::try_flatten_buffered`]: an
+/// `Ok(inner)` becomes the inner pipeline; an `Err(e)` becomes a one-item
+/// pipeline yielding that error, so it keeps its place among the flattened items.
+/// Both arms share `Item = Result<U, E>`, so the [`Either`] is a `Pipeline`.
+fn try_flatten_arm<Inner, U, E>(item: Result<Inner, E>) -> Either<Inner, Iter<Once<Result<U, E>>>>
+where
+    Inner: Pipeline<Item = Result<U, E>>,
+{
+    match item {
+        Ok(inner) => Either::Left(inner),
+        Err(e) => Either::Right(iter(std::iter::once(Err(e)))),
+    }
+}
 
 /// Extension methods for every [`TryPipeline`] — pipelines whose items are
 /// `Result`s.
@@ -134,6 +153,100 @@ pub trait TryPipelineExt: TryPipeline + Sized {
         Fut: Future<Output = Result<Option<U>, Self::Error>>,
     {
         TryFilterMapAsync::new(self, func)
+    }
+
+    /// Yield items while a sync predicate returns `true` for the `Ok` values,
+    /// then terminate. `Err` items pass through unchanged.
+    ///
+    /// See [`TryTakeWhile`].
+    fn try_take_while<F>(self, func: F) -> TryTakeWhile<Self, F>
+    where
+        F: FnMut(&Self::Ok) -> bool,
+    {
+        TryTakeWhile::new(self, func)
+    }
+
+    /// Skip `Ok` items while a sync predicate returns `true`, then yield the rest.
+    /// `Err` items pass through unchanged.
+    ///
+    /// See [`TrySkipWhile`].
+    fn try_skip_while<F>(self, func: F) -> TrySkipWhile<Self, F>
+    where
+        F: FnMut(&Self::Ok) -> bool,
+    {
+        TrySkipWhile::new(self, func)
+    }
+
+    /// Yield items while a fallible async predicate resolves to `Ok(true)` for
+    /// the `Ok` values, then terminate. `Err` items pass through unchanged; a
+    /// predicate error is yielded and terminates.
+    ///
+    /// See [`TryTakeWhileAsync`].
+    fn try_take_while_async<F, Fut>(self, func: F) -> TryTakeWhileAsync<Self, F, Fut>
+    where
+        F: FnMut(&Self::Ok) -> Fut,
+        Fut: Future<Output = Result<bool, Self::Error>>,
+    {
+        TryTakeWhileAsync::new(self, func)
+    }
+
+    /// Skip `Ok` items while a fallible async predicate resolves to `Ok(true)`,
+    /// then yield the rest. `Err` items pass through unchanged; a predicate error
+    /// is yielded and stops skipping.
+    ///
+    /// See [`TrySkipWhileAsync`].
+    fn try_skip_while_async<F, Fut>(self, func: F) -> TrySkipWhileAsync<Self, F, Fut>
+    where
+        F: FnMut(&Self::Ok) -> Fut,
+        Fut: Future<Output = Result<bool, Self::Error>>,
+    {
+        TrySkipWhileAsync::new(self, func)
+    }
+
+    /// Drive up to `buffer` of this pipeline's already-fallible `Ok` futures
+    /// concurrently, in source order, passing `Err` items through unchanged.
+    ///
+    /// The `Ok` values must themselves be futures resolving to `Result`. See
+    /// [`TryBuffered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
+    fn try_buffered<U>(self, buffer: usize) -> TryBuffered<Self>
+    where
+        Self::Ok: Future<Output = Result<U, Self::Error>>,
+    {
+        self.and_then_buffered(buffer, core::convert::identity as fn(Self::Ok) -> Self::Ok)
+    }
+
+    /// Drive up to `buffer` of this pipeline's already-fallible `Ok` futures
+    /// concurrently, in completion order, passing `Err` items through unchanged.
+    ///
+    /// See [`TryBufferedUnordered`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
+    fn try_buffered_unordered<U>(self, buffer: usize) -> TryBufferedUnordered<Self>
+    where
+        Self::Ok: Future<Output = Result<U, Self::Error>>,
+    {
+        self.and_then_buffered_unordered(
+            buffer,
+            core::convert::identity as fn(Self::Ok) -> Self::Ok,
+        )
+    }
+
+    /// Concatenate the `Ok` string-like values into a single `String`,
+    /// short-circuiting and returning `Err` on the first error.
+    fn try_concat(self) -> impl Future<Output = Result<String, Self::Error>>
+    where
+        Self::Ok: AsRef<str>,
+    {
+        self.try_fold(String::new(), |mut s, item| {
+            s.push_str(item.as_ref());
+            Ok(s)
+        })
     }
 
     /// Fold the `Ok` values into an accumulator, short-circuiting on the first
@@ -293,6 +406,28 @@ pub trait TryPipelineExt: TryPipeline + Sized {
         Self::Ok: TryPipeline<Error = Self::Error>,
     {
         TryFlatten::new(self)
+    }
+
+    /// Flatten a fallible pipeline of fallible pipelines, driving up to `buffer`
+    /// inner pipelines concurrently (unordered).
+    ///
+    /// Like [`try_flatten`](Self::try_flatten) but concurrent; an outer `Err` is
+    /// still surfaced. Built by mapping each item to an inner pipeline (an `Err`
+    /// becomes a one-item pipeline) and reusing
+    /// [`flatten_buffered`](crate::ext::PipelineExt::flatten_buffered).
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buffer` is zero.
+    fn try_flatten_buffered(
+        self,
+        buffer: usize,
+    ) -> impl Pipeline<Item = Result<<Self::Ok as TryPipeline>::Ok, Self::Error>>
+    where
+        Self::Ok: TryPipeline<Error = Self::Error>,
+    {
+        self.map(try_flatten_arm::<Self::Ok, <Self::Ok as TryPipeline>::Ok, Self::Error>)
+            .flatten_buffered(buffer)
     }
 }
 

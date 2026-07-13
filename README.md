@@ -90,11 +90,14 @@ implemented and tested (`cargo test --all-features`).
 - **Type erasure & control flow:** `boxed`/`boxed_local`,
   `left_pipeline`/`right_pipeline` (via `Either`), `cycle`.
 - **`futures::Stream` bridges:** `into_stream`/`from_stream`.
-- **Fallible (`TryPipeline`):** `map_ok`, `map_err`, `err_into`, `inspect_ok`,
-  `inspect_err`, `try_filter`, `try_filter_map`, `try_filter_async`,
-  `try_filter_map_async`, `and_then`, `or_else`, `and_then_buffered`,
-  `and_then_buffered_unordered`, `try_flatten`, `try_next`; terminals `try_fold`,
-  `try_fold_async`, `try_for_each`, `try_for_each_concurrent`, `try_collect`.
+- **Fallible (`TryPipeline`):** source `try_unfold`; adaptors `map_ok`, `map_err`,
+  `err_into`, `inspect_ok`, `inspect_err`, `try_filter`, `try_filter_map`,
+  `try_filter_async`, `try_filter_map_async`, `try_take_while`,
+  `try_take_while_async`, `try_skip_while`, `try_skip_while_async`, `and_then`,
+  `or_else`, `and_then_buffered`, `and_then_buffered_unordered`, `try_buffered`,
+  `try_buffered_unordered`, `try_flatten`, `try_flatten_buffered`, `try_next`;
+  terminals `try_fold`, `try_fold_async`, `try_for_each`,
+  `try_for_each_concurrent`, `try_collect`, `try_concat`.
 - **tokio extensions** (`tokio` feature, under `futures_pipelines::tokio`):
   adaptors `timeout`, `chunks_timeout`, `throttle`; sources `interval`,
   `from_receiver`; the `into_stream_spawned`/`from_stream_spawned` bridges.

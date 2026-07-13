@@ -41,6 +41,17 @@ where
     buffer: usize,
 }
 
+/// The pipeline type returned by
+/// [`TryPipelineExt::try_buffered_unordered`](crate::try_ext::TryPipelineExt::try_buffered_unordered):
+/// an [`AndThenBufferedUnordered`] whose mapping function is the identity, so a
+/// `TryPipeline` whose `Ok` values are already fallible futures drives up to
+/// `buffer` of them concurrently, in completion order (`Err` items pass through).
+pub type TryBufferedUnordered<P> = AndThenBufferedUnordered<
+    P,
+    fn(<P as crate::TryPipeline>::Ok) -> <P as crate::TryPipeline>::Ok,
+    <P as crate::TryPipeline>::Ok,
+>;
+
 impl<P, F, Fut> AndThenBufferedUnordered<P, F, Fut>
 where
     P: Pipeline,

@@ -43,8 +43,11 @@
 //!    CLAUDE.md for why timing is left to the hand-written per-combinator
 //!    tests).
 
-use futures_pipelines::{iter, merge_all, unfold, Pipeline, PipelineExt, TryPipelineExt};
+use futures_pipelines::{
+    iter, merge_all, try_unfold, unfold, Pipeline, PipelineExt, TryPipelineExt,
+};
 use std::future::poll_fn;
+use std::future::ready;
 use std::pin::pin;
 use std::time::Duration;
 
@@ -533,6 +536,97 @@ async fn conformance() {
     )
     .await;
     assert_conforms(
+        "try_take_while (interleaved Ok/Err)",
+        || iter(vec![Ok(1), Ok(2), Err("e"), Ok(3), Ok(4)]).try_take_while(|x: &i32| *x < 3),
+        vec![Ok(1), Ok(2), Err("e")],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "try_skip_while (interleaved Ok/Err)",
+        || iter(vec![Ok(1), Ok(2), Err("e"), Ok(3), Ok(4)]).try_skip_while(|x: &i32| *x < 3),
+        vec![Err("e"), Ok(3), Ok(4)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "try_take_while_async (interleaved Ok/Err)",
+        || {
+            iter(vec![Ok(1), Ok(2), Err("e"), Ok(3), Ok(4)]).try_take_while_async(|x: &i32| {
+                let keep = *x < 3;
+                async move { Ok::<bool, &str>(keep) }
+            })
+        },
+        vec![Ok(1), Ok(2), Err("e")],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "try_skip_while_async (interleaved Ok/Err)",
+        || {
+            iter(vec![Ok(1), Ok(2), Err("e"), Ok(3), Ok(4)]).try_skip_while_async(|x: &i32| {
+                let skip = *x < 3;
+                async move { Ok::<bool, &str>(skip) }
+            })
+        },
+        vec![Err("e"), Ok(3), Ok(4)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "try_buffered(2) (interleaved Ok/Err)",
+        || {
+            iter(vec![
+                Ok(ready(Ok::<i32, &str>(1))),
+                Err("e"),
+                Ok(ready(Ok(3))),
+            ])
+            .try_buffered(2)
+        },
+        vec![Ok(1), Err("e"), Ok(3)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "try_buffered_unordered(3) (interleaved Ok/Err)",
+        || {
+            iter(vec![
+                Ok(ready(Ok::<i32, &str>(1))),
+                Err("e"),
+                Ok(ready(Ok(3))),
+            ])
+            .try_buffered_unordered(3)
+        },
+        vec![Ok(1), Err("e"), Ok(3)],
+        Order::Sorted,
+    )
+    .await;
+    assert_conforms(
+        "try_flatten_buffered(2)",
+        || {
+            iter(vec![
+                Ok(iter(vec![Ok(1), Err("e")])),
+                Err("outer"),
+                Ok(iter(vec![Ok(3)])),
+            ])
+            .try_flatten_buffered(2)
+        },
+        vec![Ok(1), Ok(3), Err("e"), Err("outer")],
+        Order::Sorted,
+    )
+    .await;
+    assert_conforms(
+        "try_unfold (finite)",
+        || {
+            try_unfold(0i32, |n| async move {
+                Ok::<_, &str>((n < 5).then_some((n, n + 1)))
+            })
+        },
+        vec![Ok(0), Ok(1), Ok(2), Ok(3), Ok(4)],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
         "try_flatten (outer + inner Err)",
         || {
             iter(vec![
@@ -585,6 +679,30 @@ async fn conformance() {
         "empty take_while_async",
         || iter(0..0).take_while_async(|_: &i32| async move { true }),
         Vec::<i32>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "empty try_unfold",
+        || {
+            try_unfold(
+                0i32,
+                |_| async move { Ok::<Option<(i32, i32)>, &str>(None) },
+            )
+        },
+        Vec::<Result<i32, &str>>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "empty try_flatten_buffered(2)",
+        || {
+            iter(Vec::<
+                Result<futures_pipelines::Iter<std::vec::IntoIter<Result<i32, &str>>>, &str>,
+            >::new())
+            .try_flatten_buffered(2)
+        },
+        Vec::<Result<i32, &str>>::new(),
         Order::Exact,
     )
     .await;

@@ -233,6 +233,22 @@ exactly like `futures::TryStream`. The `try_*` combinators live on
   output as the raw `Option<Fut::Output>` (`Fut::Output = Result<Option<U>, E>`)
   and decodes `Ok(Some)`/`Err` in `next()` — `Ok(None)` is dropped in `poll` and
   never buffered.
+- **While-adaptors** (`try_take_while`/`try_skip_while` + their `_async`) mirror
+  the base `take_while`/`skip_while` (+ `_async`) with `try_filter`'s `Ok`/`Err`
+  match: stream `Err` is transparent (passes through, doesn't affect the
+  boundary); the async versions' predicate returns `Result<bool, E>` and a
+  predicate `Err` is yielded and then terminates (take) / stops skipping (skip).
+- **`try_buffered`/`try_buffered_unordered`** are **type aliases** over
+  `AndThenBuffered`/`AndThenBufferedUnordered` with an identity fn (the
+  `Buffered` pattern), for a `TryPipeline` whose `Ok` is already a fallible
+  future — zero new poll logic. **`try_flatten_buffered`** is a *composition*:
+  `self.map(arm).flatten_buffered(n)` where `arm` maps `Ok(inner)` → the inner
+  and `Err(e)` → `iter(once(Err(e)))` via `Either` (the `merge_all` trick),
+  returning `impl Pipeline` (the sequential `try_flatten` stays a named struct).
+- **`try_unfold`** mirrors `unfold` (impl-param `Item`, state-in-`next`) with
+  `Fut::Output = Result<Option<(Item, S)>, E>`: `Ok(Some)` yields, `Ok(None)`
+  ends, `Err` is buffered + yielded then ends. **`try_concat`** is a `try_fold`
+  terminal (String-only, like `concat`).
 
 Testing: per-combinator `tests/try_*.rs` follow the same four categories, plus
 **error transparency** (an `Err` mid-stream is passed through and later items
@@ -418,13 +434,17 @@ what was missing in that case). Don't conflate the two — see
 `tests/tokio_spawned.rs` for both correctly-scoped demonstrations.
 
 **Done**: the **`TryPipeline`/`TryPipelineExt`** layer (analogous to
-`futures::TryStream`) — `map_ok`, `map_err`, `err_into`, `inspect_ok`,
-`inspect_err`, `try_filter`, `try_filter_map`, `try_filter_async`,
-`try_filter_map_async`, `and_then`, `or_else`, `and_then_buffered`,
-`and_then_buffered_unordered`, `try_flatten`, `try_next`, and the terminals
-`try_fold`, `try_fold_async`, `try_for_each`, `try_for_each_concurrent`,
-`try_collect`. Adaptors are error-transparent, terminals short-circuit; the
-`Stream`/`TryStream` bridges are inherited for free. See the "Implementing a
+`futures::TryStream`) — source `try_unfold`; adaptors `map_ok`, `map_err`,
+`err_into`, `inspect_ok`, `inspect_err`, `try_filter`, `try_filter_map`,
+`try_filter_async`, `try_filter_map_async`, `try_take_while`,
+`try_take_while_async`, `try_skip_while`, `try_skip_while_async`, `and_then`,
+`or_else`, `and_then_buffered`, `and_then_buffered_unordered`, `try_buffered`,
+`try_buffered_unordered`, `try_flatten`, `try_flatten_buffered`, `try_next`, and
+the terminals `try_fold`, `try_fold_async`, `try_for_each`,
+`try_for_each_concurrent`, `try_collect`, `try_concat`. Adaptors are
+error-transparent, terminals short-circuit; the `Stream`/`TryStream` bridges are
+inherited for free. The try surface now matches `futures::TryStreamExt`. See the
+"Implementing a
 fallible combinator" section above.
 
 **Done**: `buffered`/`buffered_unordered` — the standalone
