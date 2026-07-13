@@ -4,10 +4,9 @@ use std::pin::pin;
 use tokio::time::Duration;
 
 /// Like the plain `collect` helper used elsewhere, but caps the number of
-/// `poll()` calls. A combinator that spuriously wakes itself every cycle
-/// (see `feedback_poll_wake_by_ref` memory / CLAUDE.md) keeps the task
-/// runnable forever, which starves Tokio's `start_paused` clock from ever
-/// auto-advancing — an unbounded `.await` would hang the test suite. This
+/// `poll()` calls. A combinator that spuriously wakes itself every cycle keeps
+/// the task runnable forever, which starves Tokio's `start_paused` clock from
+/// ever auto-advancing — an unbounded `.await` would hang the test suite. This
 /// bound turns that into a clear, fast assertion failure instead.
 async fn collect_bounded<P: Pipeline>(pipeline: P, max_polls: usize) -> Vec<P::Item> {
     let mut p = pin!(pipeline);

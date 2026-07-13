@@ -5,8 +5,8 @@
 //! curated chain shapes; `tests/kitchen_sink.rs` checks hand-designed
 //! *compositions*. This file is the fourth, orthogonal layer: it drives a
 //! *table* of combinators through one shared driver that mechanically
-//! asserts the `Pipeline` behavioral contract — the invariants written in
-//! prose in CLAUDE.md that the type system does not enforce.
+//! asserts the `Pipeline` behavioral contract — the two invariants (spelled
+//! out below) that the type system does not enforce.
 //!
 //! Every historical bug in this crate was a violation of that contract
 //! (`Zip`/`Peekable`/`Chunks`/`FlatMap`/`FlatMapBuffered` busy-looping
@@ -39,9 +39,8 @@
 //!    starves the paused clock so the sleep never fires and the cap trips.
 //!    The 1ms sleep is a *mechanism* for creating that clock-dependent
 //!    backpressure, not a timing assertion — this file deliberately asserts
-//!    only termination and the delivered item-set, never lateness (see
-//!    CLAUDE.md for why timing is left to the hand-written per-combinator
-//!    tests).
+//!    only termination and the delivered item-set, never lateness (timing is
+//!    verified in the hand-written per-combinator tests instead).
 
 use futures_pipelines::{
     iter, merge_all, try_unfold, unfold, Pipeline, PipelineExt, TryPipelineExt,
@@ -143,8 +142,9 @@ where
     B: Fn() -> P,
 {
     // Generous: a handful of polls per item, plus slack for the
-    // exhaustion-detection lag every stage needs (see CLAUDE.md's
-    // empty-source discussion) and the downstream `.then()`'s own cycles.
+    // exhaustion-detection lag every stage needs (each stage takes an extra
+    // `next()` round-trip to observe its source has run out) and the
+    // downstream `.then()`'s own cycles.
     let cap = (expected.len() + 1) * 40 + 100;
 
     assert_size_hint(label, "isolated", build().size_hint(), expected.len());

@@ -1,13 +1,16 @@
 //! Quickcheck-generated inputs driven through a curated set of
 //! representative pipeline chain *shapes* (not randomly generated chain
-//! structure — see CLAUDE.md). Complements tests/kitchen_sink.rs's
+//! structure). Complements tests/kitchen_sink.rs's
 //! hand-designed chains by fuzzing the input/parameter *data* those chains
 //! see, which is exactly the dimension that caught the `Cycle`
 //! empty-source bug (a chain-level interaction at a specific input size
 //! that no amount of hand-picking would reliably guess).
 //!
-//! Deliberately does not property-test real timing/`Duration` assertions —
-//! see CLAUDE.md for why.
+//! Deliberately does not property-test real timing/`Duration` assertions:
+//! reasoning about a timing test's premise is error-prone even for a single
+//! hand-picked case, and auto-generating many multiplies that risk for little
+//! gain over the paused-time correctness properties (termination, ordering,
+//! completeness) that *are* fuzzed here.
 
 mod common;
 
@@ -179,7 +182,8 @@ fn prop_bounded_poll_count_never_exceeded(
     let n = data.len();
     // Generous closed-form bound: a handful of polls per item per stage,
     // plus a small constant for the exhaustion-detection lag cycles every
-    // stage needs (see the empty-source/exhaustion discussion in CLAUDE.md).
+    // stage needs (each stage takes an extra `next()` round-trip to observe
+    // that its source has run out).
     let max_polls = (n + 1) * 20 + (b1 + b2) * 4 + 50;
 
     common::run_paused(async move {
