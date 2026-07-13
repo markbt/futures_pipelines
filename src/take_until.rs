@@ -63,3 +63,12 @@ impl<P: Pipeline, Fut: Future> Pipeline for TakeUntil<P, Fut> {
         }
     }
 }
+
+impl<P: std::fmt::Debug, Fut> std::fmt::Debug for TakeUntil<P, Fut> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TakeUntil")
+            .field("inner", &self.inner)
+            .field("done", &self.done)
+            .finish_non_exhaustive()
+    }
+}

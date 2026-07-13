@@ -99,3 +99,17 @@ where
         (self.ready.len(), None)
     }
 }
+
+impl<P, P2> std::fmt::Debug for TryFlatten<P, P2>
+where
+    P: std::fmt::Debug,
+    P2: Pipeline,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TryFlatten")
+            .field("outer", &self.outer)
+            .field("active", &self.inner.is_some())
+            .field("ready", &self.ready.len())
+            .finish_non_exhaustive()
+    }
+}

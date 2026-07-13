@@ -64,3 +64,11 @@ where
         }
     }
 }
+
+impl<P: std::fmt::Debug, B, F> std::fmt::Debug for TryFold<P, B, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TryFold")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}

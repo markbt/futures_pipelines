@@ -65,3 +65,12 @@ impl<P: Pipeline, St, B, F: FnMut(&mut St, P::Item) -> Option<B>> Pipeline for S
         }
     }
 }
+
+impl<P: std::fmt::Debug, St, F> std::fmt::Debug for Scan<P, St, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Scan")
+            .field("inner", &self.inner)
+            .field("done", &self.done)
+            .finish_non_exhaustive()
+    }
+}

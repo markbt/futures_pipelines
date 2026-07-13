@@ -102,3 +102,15 @@ where
         )
     }
 }
+
+impl<P> std::fmt::Debug for Throttle<P>
+where
+    P: Pipeline + std::fmt::Debug,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Throttle")
+            .field("inner", &self.inner)
+            .field("dur", &self.dur)
+            .finish_non_exhaustive()
+    }
+}

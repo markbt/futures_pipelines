@@ -112,3 +112,13 @@ where
     let n = pipelines.len().max(1);
     iter(pipelines).flatten_buffered(n)
 }
+
+impl<P1: std::fmt::Debug, P2: std::fmt::Debug> std::fmt::Debug for Merge<P1, P2> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Merge")
+            .field("first", &self.first)
+            .field("second", &self.second)
+            .field("flip", &self.flip)
+            .finish()
+    }
+}

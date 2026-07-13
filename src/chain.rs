@@ -81,3 +81,13 @@ where
         (lo, hi)
     }
 }
+
+impl<P1: std::fmt::Debug, P2: std::fmt::Debug> std::fmt::Debug for Chain<P1, P2> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Chain")
+            .field("first", &self.first)
+            .field("second", &self.second)
+            .field("first_done", &self.first_done)
+            .finish()
+    }
+}

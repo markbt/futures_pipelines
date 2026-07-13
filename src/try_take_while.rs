@@ -72,3 +72,12 @@ where
         }
     }
 }
+
+impl<P: std::fmt::Debug, F> std::fmt::Debug for TryTakeWhile<P, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TryTakeWhile")
+            .field("inner", &self.inner)
+            .field("done", &self.done)
+            .finish_non_exhaustive()
+    }
+}

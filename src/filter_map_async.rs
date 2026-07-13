@@ -94,3 +94,15 @@ where
         (0, self.inner.size_hint().1.map(|h| h.saturating_add(extra)))
     }
 }
+
+impl<P, F, Fut> std::fmt::Debug for FilterMapAsync<P, F, Fut>
+where
+    P: std::fmt::Debug,
+    Fut: Future,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FilterMapAsync")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}

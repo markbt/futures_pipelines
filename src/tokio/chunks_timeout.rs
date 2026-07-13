@@ -117,3 +117,18 @@ where
         (self.ready.is_some() as usize, None)
     }
 }
+
+impl<P> std::fmt::Debug for ChunksTimeout<P>
+where
+    P: Pipeline + std::fmt::Debug,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ChunksTimeout")
+            .field("inner", &self.inner)
+            .field("dur", &self.dur)
+            .field("max", &self.max)
+            .field("inner_done", &self.inner_done)
+            .field("buffered", &self.buf.len())
+            .finish_non_exhaustive()
+    }
+}

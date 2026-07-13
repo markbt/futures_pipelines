@@ -118,3 +118,18 @@ where
         (lo, hi)
     }
 }
+
+impl<P1, P2> std::fmt::Debug for Zip<P1, P2>
+where
+    P1: Pipeline + std::fmt::Debug,
+    P2: Pipeline + std::fmt::Debug,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Zip")
+            .field("first", &self.first)
+            .field("second", &self.second)
+            .field("buffered_first", &self.buf_first.is_some())
+            .field("buffered_second", &self.buf_second.is_some())
+            .finish_non_exhaustive()
+    }
+}

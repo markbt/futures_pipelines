@@ -7,7 +7,7 @@ use std::task::{Context, Poll};
 ///
 /// Created by [`iter`].
 #[pin_project]
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Iter<I: Iterator>(Option<I>);
 
 /// Create a pipeline from any value that implements [`IntoIterator`].

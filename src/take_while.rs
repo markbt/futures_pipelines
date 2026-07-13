@@ -62,3 +62,12 @@ impl<P: Pipeline, F: FnMut(&P::Item) -> bool> Pipeline for TakeWhile<P, F> {
         }
     }
 }
+
+impl<P: std::fmt::Debug, F> std::fmt::Debug for TakeWhile<P, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TakeWhile")
+            .field("inner", &self.inner)
+            .field("done", &self.done)
+            .finish_non_exhaustive()
+    }
+}

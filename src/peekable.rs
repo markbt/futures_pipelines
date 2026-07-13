@@ -72,3 +72,15 @@ impl<P: Pipeline> Pipeline for Peekable<P> {
         )
     }
 }
+
+impl<P> std::fmt::Debug for Peekable<P>
+where
+    P: Pipeline + std::fmt::Debug,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Peekable")
+            .field("inner", &self.inner)
+            .field("peeked", &self.buf.is_some())
+            .finish_non_exhaustive()
+    }
+}

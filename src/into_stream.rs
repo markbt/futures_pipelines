@@ -48,3 +48,11 @@ impl<P: Pipeline> Stream for IntoStream<P> {
         self.inner.size_hint()
     }
 }
+
+impl<P: std::fmt::Debug> std::fmt::Debug for IntoStream<P> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("IntoStream")
+            .field("inner", &self.inner)
+            .finish()
+    }
+}

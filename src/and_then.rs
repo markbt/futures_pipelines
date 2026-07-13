@@ -102,3 +102,15 @@ where
         )
     }
 }
+
+impl<P, F, Fut> std::fmt::Debug for AndThen<P, F, Fut>
+where
+    P: Pipeline + std::fmt::Debug,
+    Fut: Future,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AndThen")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}

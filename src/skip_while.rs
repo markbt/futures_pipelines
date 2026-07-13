@@ -55,3 +55,12 @@ impl<P: Pipeline, F: FnMut(&P::Item) -> bool> Pipeline for SkipWhile<P, F> {
         }
     }
 }
+
+impl<P: std::fmt::Debug, F> std::fmt::Debug for SkipWhile<P, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SkipWhile")
+            .field("inner", &self.inner)
+            .field("skipping", &self.skipping)
+            .finish_non_exhaustive()
+    }
+}

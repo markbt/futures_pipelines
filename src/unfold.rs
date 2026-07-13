@@ -120,3 +120,14 @@ where
         }
     }
 }
+
+impl<S, F, Fut> std::fmt::Debug for Unfold<S, F, Fut>
+where
+    Fut: Future,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Unfold")
+            .field("done", &self.done)
+            .finish_non_exhaustive()
+    }
+}

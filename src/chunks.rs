@@ -94,3 +94,17 @@ impl<P: Pipeline> Pipeline for Chunks<P> {
         (lo, hi)
     }
 }
+
+impl<P> std::fmt::Debug for Chunks<P>
+where
+    P: Pipeline + std::fmt::Debug,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Chunks")
+            .field("inner", &self.inner)
+            .field("size", &self.size)
+            .field("inner_done", &self.inner_done)
+            .field("buffered", &self.buf.len())
+            .finish_non_exhaustive()
+    }
+}

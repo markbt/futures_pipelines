@@ -40,3 +40,11 @@ impl<P: Pipeline, B, F: FnMut(P::Item) -> Option<B>> Future for FindMap<P, F> {
         }
     }
 }
+
+impl<P: std::fmt::Debug, F> std::fmt::Debug for FindMap<P, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FindMap")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}

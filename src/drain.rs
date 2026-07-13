@@ -28,3 +28,9 @@ impl<P: Pipeline> Future for Drain<P> {
         inner_poll
     }
 }
+
+impl<P: Pipeline + std::fmt::Debug> std::fmt::Debug for Drain<P> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("Drain").field(&self.0).finish()
+    }
+}

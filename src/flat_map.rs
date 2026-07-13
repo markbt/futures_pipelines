@@ -86,3 +86,15 @@ where
         (lo, None)
     }
 }
+
+impl<P, F, IntoIt> std::fmt::Debug for FlatMap<P, F, IntoIt>
+where
+    P: std::fmt::Debug,
+    IntoIt: IntoIterator,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FlatMap")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}

@@ -52,3 +52,12 @@ impl<P: Pipeline> Pipeline for Fuse<P> {
         }
     }
 }
+
+impl<P: std::fmt::Debug> std::fmt::Debug for Fuse<P> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Fuse")
+            .field("inner", &self.inner)
+            .field("done", &self.done)
+            .finish_non_exhaustive()
+    }
+}

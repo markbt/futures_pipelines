@@ -46,3 +46,11 @@ where
         self.inner.size_hint()
     }
 }
+
+impl<P: std::fmt::Debug, E2> std::fmt::Debug for ErrInto<P, E2> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ErrInto")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}

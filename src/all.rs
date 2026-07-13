@@ -39,3 +39,11 @@ impl<P: Pipeline, F: FnMut(P::Item) -> bool> Future for All<P, F> {
         }
     }
 }
+
+impl<P: std::fmt::Debug, F> std::fmt::Debug for All<P, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("All")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}

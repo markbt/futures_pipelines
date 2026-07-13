@@ -105,3 +105,16 @@ where
         }
     }
 }
+
+impl<P> std::fmt::Debug for Timeout<P>
+where
+    P: Pipeline + std::fmt::Debug,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Timeout")
+            .field("inner", &self.inner)
+            .field("dur", &self.dur)
+            .field("done", &self.done)
+            .finish_non_exhaustive()
+    }
+}

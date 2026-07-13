@@ -75,3 +75,13 @@ where
         }
     }
 }
+
+impl<P: Clone + std::fmt::Debug> std::fmt::Debug for Cycle<P> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Cycle")
+            .field("source", &self.source)
+            .field("current", &self.current)
+            .field("yielded", &self.yielded)
+            .finish()
+    }
+}

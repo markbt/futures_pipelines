@@ -52,3 +52,12 @@ impl<P: Pipeline> Pipeline for Skip<P> {
         )
     }
 }
+
+impl<P: std::fmt::Debug> std::fmt::Debug for Skip<P> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Skip")
+            .field("inner", &self.inner)
+            .field("remaining", &self.remaining)
+            .finish_non_exhaustive()
+    }
+}

@@ -44,3 +44,11 @@ where
         self.inner.size_hint()
     }
 }
+
+impl<P: std::fmt::Debug, F> std::fmt::Debug for InspectOk<P, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InspectOk")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}

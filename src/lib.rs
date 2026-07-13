@@ -92,6 +92,8 @@
 #![forbid(unsafe_code)]
 // The public API is fully documented; keep it that way.
 #![deny(missing_docs)]
+// Every public type should be printable (matches the `futures` convention).
+#![warn(missing_debug_implementations)]
 
 use std::pin::Pin;
 use std::task::Context;

@@ -61,3 +61,9 @@ impl Pipeline for Interval {
 pub fn from_receiver<T>(rx: ::tokio::sync::mpsc::Receiver<T>) -> impl Pipeline<Item = T> {
     from_stream(super::spawned::ReceiverStream::new(rx))
 }
+
+impl std::fmt::Debug for Interval {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Interval").finish_non_exhaustive()
+    }
+}

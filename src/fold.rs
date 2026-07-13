@@ -41,3 +41,11 @@ impl<P: Pipeline, B, F: FnMut(B, P::Item) -> B> Future for Fold<P, B, F> {
         }
     }
 }
+
+impl<P: std::fmt::Debug, B, F> std::fmt::Debug for Fold<P, B, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Fold")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}

@@ -57,3 +57,11 @@ where
         (0, self.inner.size_hint().1)
     }
 }
+
+impl<P: std::fmt::Debug, F> std::fmt::Debug for TryFilterMap<P, F> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TryFilterMap")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
+}
