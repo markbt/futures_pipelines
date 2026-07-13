@@ -94,11 +94,10 @@ lateness — see `tests/stream.rs` — not extra total time.)
 
 ## Status
 
-Feature-complete and extensively tested (`cargo test --all-features`); not yet
-published to crates.io. The `Pipeline` / `TryPipeline` traits, the full
-`PipelineExt` / `TryPipelineExt` combinator sets, the `futures::Stream` bridges,
-and the tokio extensions are all implemented. Minimum supported Rust version:
-1.76.
+Feature-complete and extensively tested (`cargo test --all-features`). The
+`Pipeline` / `TryPipeline` traits, the full `PipelineExt` / `TryPipelineExt`
+combinator sets, the `futures::Stream` bridges, and the tokio extensions are all
+implemented. Minimum supported Rust version: 1.76.
 
 - **Sources:** `iter` (sync), `unfold` (async generator); see also `from_stream`,
   `try_unfold`, and the tokio sources (`interval`, `from_receiver`) below.
