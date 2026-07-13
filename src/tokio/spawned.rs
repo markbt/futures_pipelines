@@ -44,14 +44,14 @@ impl<T> Stream for ReceiverStream<T> {
 ///
 /// Panics if `buffer` is zero, or if called outside a Tokio runtime context
 /// (same as `tokio::spawn`).
-pub fn from_stream_tokio_spawned<S>(stream: S, buffer: usize) -> impl Pipeline<Item = S::Item>
+pub fn from_stream_spawned<S>(stream: S, buffer: usize) -> impl Pipeline<Item = S::Item>
 where
     S: Stream + Send + 'static,
     S::Item: Send + 'static,
 {
     assert!(buffer > 0, "buffer must be greater than zero");
     let (tx, rx) = mpsc::channel(buffer);
-    tokio::spawn(async move {
+    ::tokio::spawn(async move {
         let mut stream = std::pin::pin!(stream);
         while let Some(item) = futures_util::StreamExt::next(&mut stream).await {
             if tx.send(item).await.is_err() {

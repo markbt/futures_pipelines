@@ -13,6 +13,12 @@ repository = "https://github.com/markbt/futures_pipelines"
 homepage = "https://github.com/markbt/futures_pipelines"
 include = ["src/**/*", "LICENSE-*", "README.md"]
 
+# Render the feature-gated (tokio) API on docs.rs, and set `--cfg docsrs` so the
+# feature-badge annotations show up.
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
 [dependencies]
 pin-project = "1"
 # Only Stream/StreamExt/FuturesOrdered/FuturesUnordered are used, all of which
@@ -20,7 +26,7 @@ pin-project = "1"
 # facade) avoids pulling futures-executor/-channel/-io/-sink.
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 either = "1"
-tokio = { version = "1", optional = true, default-features = false, features = ["rt", "sync"] }
+tokio = { version = "1", optional = true, default-features = false, features = ["rt", "sync", "time"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["full", "test-util"] }
@@ -33,4 +39,8 @@ tokio = ["dep:tokio"]
 
 [[test]]
 name = "tokio_spawned"
+required-features = ["tokio"]
+
+[[test]]
+name = "tokio_ext"
 required-features = ["tokio"]

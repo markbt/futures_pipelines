@@ -89,13 +89,15 @@ implemented and tested (`cargo test --all-features`).
   `min`/`max` (and `_by`/`_by_key`), `concat`, `partition`.
 - **Type erasure & control flow:** `boxed`/`boxed_local`,
   `left_pipeline`/`right_pipeline` (via `Either`), `cycle`.
-- **`futures::Stream` bridges:** `into_stream`/`from_stream` and their
-  `_tokio_spawned` variants (the latter behind the `tokio` feature).
+- **`futures::Stream` bridges:** `into_stream`/`from_stream`.
 - **Fallible (`TryPipeline`):** `map_ok`, `map_err`, `err_into`, `inspect_ok`,
   `inspect_err`, `try_filter`, `try_filter_map`, `try_filter_async`,
   `try_filter_map_async`, `and_then`, `or_else`, `and_then_buffered`,
   `and_then_buffered_unordered`, `try_flatten`, `try_next`; terminals `try_fold`,
   `try_fold_async`, `try_for_each`, `try_for_each_concurrent`, `try_collect`.
+- **tokio extensions** (`tokio` feature, under `futures_pipelines::tokio`):
+  adaptors `timeout`, `chunks_timeout`, `throttle`; sources `interval`,
+  `from_receiver`; the `into_stream_spawned`/`from_stream_spawned` bridges.
 
 Combinators taking a concurrency `buffer` panic if it is `0`.
 
@@ -118,6 +120,27 @@ The `Stream`/`TryStream` bridges come for free: a `TryPipeline`'s
 `into_stream()` already *is* a `futures::TryStream`, and `from_stream()` of a
 `Stream<Item = Result<T, E>>` already *is* a `TryPipeline` — no fallible-specific
 bridge code.
+
+## tokio extensions
+
+With the `tokio` feature, `futures_pipelines::tokio` adds runtime-dependent
+combinators via the `PipelineTokioExt` trait and a few free functions:
+
+- **`timeout(dur)`** — yields `Err(Elapsed)` for any gap longer than `dur`, then
+  continues. The result is a `TryPipeline<Error = Elapsed>` (`Elapsed` is a
+  crate-owned, runtime-agnostic type), so it composes with the `try_*` layer.
+- **`chunks_timeout(max, dur)`** — batches into `Vec`s of up to `max`, flushing a
+  partial batch after `dur` of inactivity.
+- **`throttle(dur)`** — enforces a minimum delay between items.
+- **`interval(period)`** / **`from_receiver(rx)`** — sources over a tokio timer
+  and an `mpsc::Receiver`.
+- **`into_stream_spawned` / `from_stream_spawned`** — the spawned `futures::Stream`
+  bridges (drive the pipeline on its own task).
+
+`watch`/`broadcast` sources are intentionally not provided (to avoid a
+`tokio-stream` dependency); bridge them yourself with
+`from_stream(tokio_stream::wrappers::WatchStream::new(rx))`. A future async-std
+layer would mirror this as `futures_pipelines::async_std`.
 
 ## License
 

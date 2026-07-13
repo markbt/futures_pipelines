@@ -299,7 +299,7 @@ contract across a table of combinators.
   `flat_map_buffered` + `then_buffered_unordered`) behind a slow sequential
   terminal, asserting the timeliness invariant holds *transitively* across
   composition, not just at a single stage; a full stream-bridge round trip
-  (`into_stream`/`from_stream` and their `_tokio_spawned` counterparts,
+  (`into_stream`/`from_stream` and their `tokio::*_spawned` counterparts,
   chained through both directions at once to prove they stay decoupled
   from consumption speed as one stage in a longer chain, not just the
   single-hop case `tests/tokio_spawned.rs` covers); and `Either`/`boxed`
@@ -349,13 +349,14 @@ contract across a table of combinators.
 
 ### Feature-gated code
 
-`tokio` is both a real optional dependency (behind the `tokio` feature, for
-`_tokio_spawned` bridges) and a dev-dependency (unconditionally, for our own
-`#[tokio::test]` suite) — those are independent; the dev-dependency doesn't
-enable the feature. Always run `cargo test --all-features` before trusting a
-green run, not just plain `cargo test` — the latter silently skips
-feature-gated test targets (see `required-features` in `Cargo.toml`)
-entirely rather than failing.
+`tokio` is both a real optional dependency (behind the `tokio` feature, for the
+whole `src/tokio/` module — see the tokio-extensions note below) and a
+dev-dependency (unconditionally, for our own `#[tokio::test]` suite) — those are
+independent; the dev-dependency doesn't enable the feature. Always run `cargo
+test --all-features` before trusting a green run, not just plain `cargo test` —
+the latter silently skips feature-gated test targets (see `required-features` in
+`Cargo.toml`) entirely rather than failing. Also run `cargo build` (default,
+no features) to confirm nothing tokio leaks out of the gate.
 
 ### Timeliness test setup
 
@@ -404,9 +405,9 @@ does and doesn't protect against — `into_stream()` preserves pipeline
 correctness only as long as the resulting `Stream` keeps getting polled
 promptly; `from_stream()` can't undo staleness caused by a lazy combinator
 already buried inside the wrapped stream chain, only staleness that would
-come from *outside* it); `into_stream_tokio_spawned()`/
-`from_stream_tokio_spawned()` (behind the `tokio` feature — see
-`src/tokio_spawned.rs`). Spawning genuinely fixes the "something downstream
+come from *outside* it); `tokio::PipelineTokioExt::into_stream_spawned()`/
+`tokio::from_stream_spawned()` (behind the `tokio` feature — see
+`src/tokio/spawned.rs`). Spawning genuinely fixes the "something downstream
 of the bridge doesn't poll promptly" case (`into_stream`'s gap), and it
 makes the source get drained on its own schedule independent of whenever
 the returned pipeline gets polled at all (`from_stream`'s gap) — but it
@@ -459,6 +460,24 @@ signature, and state is threaded across the poll/next split by buffering the
 whole `Some((item, state))` in `next` and having `next()` move the `state` back
 into `self.state` before returning the item.
 
+**Done**: the **tokio extensions** under `futures_pipelines::tokio` (`src/tokio/`,
+behind the `tokio` feature). All runtime-dependent API lives here behind one
+gated module with **plain names** (the module path + feature gate signal the
+dependency, so no `tokio_` prefixes) — the `PipelineTokioExt` trait (`timeout`,
+`throttle`, `chunks_timeout`, `into_stream_spawned`) plus free fns (`interval`,
+`from_receiver`, `from_stream_spawned`). The old crate-root `into_stream_tokio_spawned`/
+`from_stream_tokio_spawned` were **migrated** here (renamed, dropping the
+`tokio_`). Key points: `timeout` yields a crate-root, runtime-agnostic `Elapsed`
+(`src/elapsed.rs`, *not* tokio's) so its output is a `TryPipeline`; the timer
+adaptors hold a `#[pin] ::tokio::time::Sleep` and reset it (see `timeout`'s
+per-gap deadline, `chunks_timeout`'s batch window, `throttle`'s pacing gate);
+inside `src/tokio/` the extern crate is written `::tokio` (leading colon) to
+avoid confusion with the module. `watch`/`broadcast` sources are deliberately
+omitted to avoid a `tokio-stream` dep (bridge them via `from_stream` yourself).
+This is the template a future `futures_pipelines::async_std` module (behind an
+`async-std` feature) would mirror. Tests are gated in `tests/tokio_ext.rs`
+(`required-features = ["tokio"]`), not `conformance.rs` (which is un-gated).
+
 **Dropped**: `_async_std_spawned` counterparts. `async_std::task::spawn`
 runs on async-std's own global thread pool, entirely independent of
 whatever Tokio runtime the caller is in — so (a) whatever gets wrapped
@@ -468,6 +487,6 @@ this whole suite's `#[tokio::test(start_paused = true)]` paused clock can't
 verify that spawned task's internal timing at all (async-std's own timers
 run on real wall-clock time). Given the friction and no concrete demand,
 deliberately deferred rather than shipped with reduced test rigor or
-flaky real-wall-clock timing tests. Revisit if there's real demand —
-`tests/tokio_spawned.rs` and `src/tokio_spawned.rs` are the template to
-follow if so.
+flaky real-wall-clock timing tests. Revisit if there's real demand — the
+`futures_pipelines::tokio` module (`src/tokio/`) is the template to follow if so
+(a sibling `async_std` module behind an `async-std` feature).

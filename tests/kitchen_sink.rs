@@ -8,6 +8,8 @@
 mod common;
 
 use futures::StreamExt as _;
+#[cfg(feature = "tokio")]
+use futures_pipelines::tokio::PipelineTokioExt;
 use futures_pipelines::{from_stream, iter, Pipeline, PipelineExt, TryPipelineExt};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -222,10 +224,10 @@ async fn stream_bridge_round_trip_preserves_data() {
 async fn stream_bridge_round_trip_tokio_spawned_preserves_data() {
     let bridged = iter(1..=10)
         .map(|x| x * 2)
-        .into_stream_tokio_spawned(4)
+        .into_stream_spawned(4)
         .map(|x| x + 1);
 
-    let result: Vec<i32> = futures_pipelines::from_stream_tokio_spawned(bridged, 4)
+    let result: Vec<i32> = futures_pipelines::tokio::from_stream_spawned(bridged, 4)
         .filter(|x| x % 2 == 0)
         .collect()
         .await;
@@ -254,9 +256,9 @@ async fn stream_bridge_tokio_spawned_stays_timely_as_one_stage_in_a_chain() {
             tokio::time::sleep(dur).await;
             (x, t0.elapsed().saturating_sub(dur))
         })
-        .into_stream_tokio_spawned(4);
+        .into_stream_spawned(4);
 
-    futures_pipelines::from_stream_tokio_spawned(bridged, 4)
+    futures_pipelines::tokio::from_stream_spawned(bridged, 4)
         .then(move |(x, late)| {
             let ml = Arc::clone(&ml);
             async move {
