@@ -19,6 +19,7 @@ use crate::fuse::Fuse;
 use crate::inspect::Inspect;
 use crate::into_stream::IntoStream;
 use crate::map::Map;
+use crate::merge::Merge;
 use crate::nth::Nth;
 use crate::peekable::Peekable;
 use crate::position::Position;
@@ -838,6 +839,19 @@ pub trait PipelineExt: Pipeline + Sized {
         P2: Pipeline,
     {
         Zip::new(self, second)
+    }
+
+    /// Interleave this pipeline with another of the same item type, yielding
+    /// items from whichever side is ready.
+    ///
+    /// Both sides are driven concurrently; the result is exhausted only once
+    /// both are. Items arrive in no particular order. See [`Merge`] (and
+    /// [`merge_all`](crate::merge_all) for many pipelines at once).
+    fn merge<P2>(self, other: P2) -> Merge<Self, P2>
+    where
+        P2: Pipeline<Item = Self::Item>,
+    {
+        Merge::new(self, other)
     }
 
     /// Yield items until `signal` resolves, then terminate.

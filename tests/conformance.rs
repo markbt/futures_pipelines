@@ -43,7 +43,7 @@
 //!    CLAUDE.md for why timing is left to the hand-written per-combinator
 //!    tests).
 
-use futures_pipelines::{iter, Pipeline, PipelineExt, TryPipelineExt};
+use futures_pipelines::{iter, merge_all, unfold, Pipeline, PipelineExt, TryPipelineExt};
 use std::future::poll_fn;
 use std::pin::pin;
 use std::time::Duration;
@@ -277,6 +277,20 @@ async fn conformance() {
         Order::Exact,
     )
     .await;
+    assert_conforms(
+        "merge",
+        || iter(1..=3).merge(iter(10..=12)),
+        vec![1, 2, 3, 10, 11, 12],
+        Order::Sorted,
+    )
+    .await;
+    assert_conforms(
+        "merge_all(3)",
+        || merge_all(vec![iter(vec![1, 2]), iter(vec![3, 4]), iter(vec![5, 6])]),
+        vec![1, 2, 3, 4, 5, 6],
+        Order::Sorted,
+    )
+    .await;
 
     // --- flatten family ---
     assert_conforms(
@@ -385,6 +399,13 @@ async fn conformance() {
             })
         },
         vec![1, 3, 6, 10, 15],
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "unfold (finite)",
+        || unfold(0i32, |n| async move { (n < 5).then_some((n, n + 1)) }),
+        vec![0, 1, 2, 3, 4],
         Order::Exact,
     )
     .await;
@@ -570,6 +591,20 @@ async fn conformance() {
     assert_conforms(
         "empty scan_async",
         || iter(0..0).scan_async(0i32, |_, x| async move { Some(x) }),
+        Vec::<i32>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "empty merge",
+        || iter(0..0).merge(iter(0..0)),
+        Vec::<i32>::new(),
+        Order::Exact,
+    )
+    .await;
+    assert_conforms(
+        "empty unfold",
+        || unfold(0i32, |_| async move { Option::<(i32, i32)>::None }),
         Vec::<i32>::new(),
         Order::Exact,
     )

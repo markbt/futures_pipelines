@@ -74,13 +74,13 @@ Proof of concept — not published to crates.io. The `Pipeline` trait, the
 `PipelineExt` combinator set, and the `futures::Stream` bridges are
 implemented and tested (`cargo test --all-features`).
 
-- **Sources:** `iter`.
+- **Sources:** `iter` (sync), `unfold` (async generator).
 - **Sync adaptors:** `map`, `filter`, `filter_map`, `enumerate`, `inspect`,
   `take`, `skip`, `take_while`, `skip_while`, `scan`, `fuse`, `chain`,
   `zip`, `take_until`, `peekable`, `chunks`, `flat_map`, `flatten`.
 - **Concurrent (subexecutor) adaptors:** `then`, `then_buffered`,
   `then_buffered_unordered`, `buffered`, `buffered_unordered`,
-  `flat_map_buffered`, `flatten_buffered`.
+  `flat_map_buffered`, `flatten_buffered`, `merge` (`merge_all` for many).
 - **Async predicate/mapping adaptors** (sequential): `filter_async`,
   `filter_map_async`, `take_while_async`, `skip_while_async`, `scan_async`.
 - **Terminals:** `drain`, `collect`, `fold`, `fold_async`, `count`,

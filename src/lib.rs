@@ -96,6 +96,7 @@ pub mod iter;
 pub mod map;
 pub mod map_err;
 pub mod map_ok;
+pub mod merge;
 pub mod nth;
 pub mod or_else;
 pub mod peekable;
@@ -125,6 +126,7 @@ pub mod try_fold;
 pub mod try_fold_async;
 pub mod try_next;
 pub mod try_pipeline;
+pub mod unfold;
 pub mod zip;
 
 pub use all::All;
@@ -160,6 +162,7 @@ pub use iter::{iter, Iter};
 pub use map::Map;
 pub use map_err::MapErr;
 pub use map_ok::MapOk;
+pub use merge::{merge_all, Merge};
 pub use nth::Nth;
 pub use or_else::OrElse;
 pub use peekable::Peekable;
@@ -188,6 +191,7 @@ pub use try_fold::TryFold;
 pub use try_fold_async::TryFoldAsync;
 pub use try_next::TryNext;
 pub use try_pipeline::TryPipeline;
+pub use unfold::{unfold, Unfold};
 pub use zip::Zip;
 
 /// A pipeline of lazily-produced async items.

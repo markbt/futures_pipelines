@@ -445,6 +445,20 @@ rule as the `try_*` async filters. `filter_async`/`take_while_async`/
 `filter_map_async`/`scan_async` store the buffered output as the raw
 `Option<Fut::Output>` and `flatten()` it in `next()`.
 
+**Done**: `merge`/`merge_all` (interleave pipelines by readiness) and `unfold`
+(async generator source). `merge` follows `Zip`'s drive-both-inners-every-poll
+shape but yields from *either* side and delegates `next()` (so it needs no
+buffers and no self-wake — the inner that returns `Some` already woke); a `flip`
+flag alternates which side `next()` tries first so a fast side can't starve the
+other. `merge_all` is a **free-function wrapper over `flatten_buffered`**
+(`iter(vec).flatten_buffered(n)`) — homogeneous only; box heterogeneous inputs
+or use binary `merge`. `unfold` mirrors the `Iter` source but holds an in-flight
+future; two tricks worth remembering: its produced-item type is an **impl-only
+generic param** (`Item`, like `FilterMap`'s `B`) so it stays out of the struct
+signature, and state is threaded across the poll/next split by buffering the
+whole `Some((item, state))` in `next` and having `next()` move the `state` back
+into `self.state` before returning the item.
+
 **Dropped**: `_async_std_spawned` counterparts. `async_std::task::spawn`
 runs on async-std's own global thread pool, entirely independent of
 whatever Tokio runtime the caller is in — so (a) whatever gets wrapped

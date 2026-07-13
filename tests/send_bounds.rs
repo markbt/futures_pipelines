@@ -5,7 +5,7 @@
 // trait object field), this fails to compile here instead of only
 // surfacing the first time someone tries to spawn a chain onto a
 // multi-threaded runtime.
-use futures_pipelines::{iter, PipelineExt, TryPipelineExt};
+use futures_pipelines::{iter, unfold, PipelineExt, TryPipelineExt};
 
 fn assert_send<T: Send>(_: &T) {}
 
@@ -44,4 +44,12 @@ fn boxed_try_chain_is_send() {
         .and_then(|x| async move { Ok::<i32, String>(x * 2) })
         .boxed();
     assert_send(&p);
+}
+
+#[test]
+fn merge_and_unfold_chains_are_send() {
+    let m = iter(1..=3).map(|x| x * 2).merge(iter(4..=6));
+    assert_send(&m);
+    let u = unfold(0u32, |n| async move { (n < 3).then_some((n, n + 1)) });
+    assert_send(&u);
 }
