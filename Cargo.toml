@@ -11,7 +11,7 @@ keywords = ["async", "futures", "stream", "pipeline", "combinators"]
 categories = ["asynchronous", "concurrency"]
 repository = "https://github.com/markbt/futures_pipelines"
 homepage = "https://github.com/markbt/futures_pipelines"
-include = ["src/**/*", "LICENSE-*", "README.md"]
+include = ["src/**/*.rs", "LICENSE-*", "README.md"]
 
 # Render the feature-gated (tokio) API on docs.rs, and set `--cfg docsrs` so the
 # feature-badge annotations show up.
