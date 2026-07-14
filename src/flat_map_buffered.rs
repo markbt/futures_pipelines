@@ -108,11 +108,9 @@ where
             }
         }
 
-        // Do not self-wake here: waking belongs to next() (see below). A
-        // downstream sequential stage (e.g. Then) may leave items sitting in
-        // `ready` for a while without draining them, and an unconditional
-        // wake_by_ref here would busy-loop forever waiting for that drain,
-        // starving paused-time tests of any clock advancement.
+        // Don't wake here — that's next()'s job, and only when it returns Some.
+        // Waking while items sit undrained in `ready` (a downstream sequential
+        // stage may hold them there by design) would busy-loop.
         //
         // Stay Pending while any inner pipeline is active or items are
         // buffered; only propagate outer's completion once both are empty.

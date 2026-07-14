@@ -50,11 +50,9 @@ impl<P: Pipeline> Pipeline for Chunks<P> {
             }
         }
 
-        // Don't wake_by_ref() here: waking belongs to next() (only when it
-        // actually returns Some, see below). A downstream sequential stage
-        // may leave a full or final chunk undrained for a while by design —
-        // waking unconditionally here would busy-loop forever waiting for
-        // that drain, starving paused-time clocks of any advancement.
+        // Don't wake here — that's next()'s job, and only when it returns Some.
+        // Waking while a full or final chunk sits undrained (a downstream
+        // sequential stage may hold it there by design) would busy-loop.
         if this.buf.len() >= *this.size || (*this.inner_done && !this.buf.is_empty()) {
             return Poll::Pending;
         }

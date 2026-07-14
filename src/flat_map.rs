@@ -46,11 +46,9 @@ where
         let mut this = self.project();
         let inner_poll = this.inner.as_mut().poll(cx);
         // Don't signal Ready while a non-empty inner iter may remain. Don't
-        // wake_by_ref() here though: waking belongs to next() (only when it
-        // actually returns Some). A downstream sequential stage may leave
-        // the remaining items undrained for a while by design — waking
-        // unconditionally here would busy-loop forever waiting for that
-        // drain, starving paused-time clocks of any advancement.
+        // wake here either — that's next()'s job, and only when it returns
+        // Some. Waking while items sit undrained (a downstream sequential
+        // stage may hold them there by design) would busy-loop.
         if this.iter.is_some() && inner_poll.is_ready() {
             return Poll::Pending;
         }

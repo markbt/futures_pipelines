@@ -43,11 +43,9 @@ impl<P: Pipeline> Pipeline for Peekable<P> {
         if this.buf.is_none() {
             *this.buf = this.inner.as_mut().next(cx);
         }
-        // Don't wake_by_ref() here: waking belongs to next() (only when it
-        // actually returns Some, see below). A downstream sequential stage
-        // may leave the buffered item undrained for a while by design —
-        // waking unconditionally here would busy-loop forever waiting for
-        // that drain, starving paused-time clocks of any advancement.
+        // Don't wake here — that's next()'s job, and only when it returns Some.
+        // Waking while a buffered item sits undrained (a downstream sequential
+        // stage may hold it there by design) would busy-loop.
         if this.buf.is_some() {
             return Poll::Pending;
         }

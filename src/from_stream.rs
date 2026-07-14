@@ -8,21 +8,19 @@ use std::task::{Context, Poll};
 /// Adapts a [`futures::Stream`](futures_util::Stream) into a [`Pipeline`].
 ///
 /// `poll()` drains `poll_next()` into a buffer until it returns `Pending` or
-/// signals the end, and — per the `Pipeline` invariant — any well-behaved
-/// combinator downstream of this bridge will call that `poll()`
-/// unconditionally on every tick, regardless of what it's otherwise busy
-/// with. That's actually enough to keep a single wrapped stream lively even
-/// if it's internally complex (e.g. `futures::StreamExt::buffered`), because
-/// a stream combinator *does* drive whatever futures it's holding whenever
-/// its own `poll_next` runs — it just doesn't proactively call *its own*
-/// upstream's `poll_next` unless it wants a new item.
+/// signals the end. Per the `Pipeline` invariant, any well-behaved combinator
+/// downstream of this bridge calls that `poll()` unconditionally on every tick.
+/// That is enough to keep a single wrapped stream making progress even when it
+/// is internally complex (e.g. `futures::StreamExt::buffered`): a stream
+/// combinator does drive the futures it holds whenever its own `poll_next`
+/// runs — it just doesn't call *its own* upstream's `poll_next` unless it wants
+/// a new item.
 ///
-/// What this bridge can't fix is staleness caused by a lazy combinator
-/// buried *inside* the wrapped stream chain itself — e.g. a Stream-side
-/// `.then()` that won't re-poll its own upstream while its current future
-/// is in flight. No amount of eager polling from outside can undo that
-/// stage's own decision not to ask its upstream for progress; the fix has
-/// to happen before the stream is handed to `from_stream()`, not after.
+/// This bridge cannot fix staleness caused by a lazy combinator buried *inside*
+/// the wrapped stream chain — e.g. a Stream-side `.then()` that won't re-poll
+/// its upstream while its current future is in flight. Eager polling from
+/// outside cannot undo that stage's own decision not to ask its upstream for
+/// progress; fix it before handing the stream to `from_stream()`.
 ///
 /// Returned by [`from_stream`].
 #[pin_project]

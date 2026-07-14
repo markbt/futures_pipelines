@@ -61,12 +61,10 @@ where
             *this.buf_second = this.second.as_mut().next(cx);
         }
 
-        // If both slots are full, we have a pair ready to deliver. Don't
-        // wake_by_ref() here: waking belongs to next() (only when it
-        // actually returns Some). A downstream sequential stage may leave
-        // the pair sitting here for a while without draining it, and an
-        // unconditional wake would busy-loop forever waiting for that
-        // drain, starving paused-time clocks of any advancement.
+        // If both slots are full, we have a pair ready to deliver. Don't wake
+        // here — that's next()'s job, and only when it returns Some. Waking
+        // while the pair sits undrained (a downstream sequential stage may
+        // hold it there by design) would busy-loop.
         if this.buf_first.is_some() && this.buf_second.is_some() {
             return Poll::Pending;
         }

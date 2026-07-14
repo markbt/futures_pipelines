@@ -5,16 +5,13 @@ use std::task::{Context, Poll};
 
 /// Pipeline adaptor that repeats a cloneable source pipeline endlessly.
 ///
-/// When the current repetition is exhausted, a fresh clone of the original
-/// source is created and driven immediately within the same `poll()` call —
-/// this is the same "drive it before returning" fix `FlatMapBuffered` needed
-/// for freshly added inner pipelines. If a repetition exhausts having never
-/// yielded a single item, the source is empty and every future repetition
-/// would be too, so `poll()` returns `Ready(())` instead of restarting again
-/// (mirroring `Iterator::cycle`'s behavior on an empty source, and avoiding
-/// an infinite restart loop: a freshly reset repetition is never `Ready` on
-/// its very first poll, so restarting unconditionally on `Ready` would
-/// oscillate forever without this check).
+/// When a repetition exhausts, a fresh clone of the source replaces it and is
+/// driven within the same `poll()` call, so its internal futures register a
+/// waker immediately. If a repetition exhausts without ever yielding an item,
+/// the source is empty and always will be, so `poll()` reports `Ready(())`
+/// instead of restarting — mirroring `Iterator::cycle` on an empty source, and
+/// avoiding an infinite restart loop (a fresh repetition is never `Ready` on
+/// its first poll, so restarting on every `Ready` would oscillate forever).
 ///
 /// Returned by [`PipelineExt::cycle`](crate::PipelineExt::cycle).
 #[pin_project]
