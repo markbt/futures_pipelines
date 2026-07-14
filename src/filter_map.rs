@@ -38,13 +38,11 @@ where
     fn next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Option<B> {
         let mut this = self.project();
         loop {
-            match this.inner.as_mut().next(cx) {
-                Some(item) => {
-                    if let Some(b) = (this.func)(item) {
-                        return Some(b);
-                    }
+            {
+                let item = this.inner.as_mut().next(cx)?;
+                if let Some(b) = (this.func)(item) {
+                    return Some(b);
                 }
-                None => return None,
             }
         }
     }
